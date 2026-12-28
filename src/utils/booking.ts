@@ -1,3 +1,9 @@
+import { STUDIO_LOGO_URL } from "@/components/BrandLogo";
+
+export const STUDIO_NAME = "District 59 Studios";
+export const STUDIO_ENGINEER = "PRODBYSLATT";
+export const STUDIO_DOMAIN = "district59studios.com";
+export const STUDIO_SITE_URL = `https://${STUDIO_DOMAIN}`;
 export const STUDIO_TIMEZONE = "America/New_York";
 export const STUDIO_OPEN_HOUR = 11; // 11:00 AM
 export const STUDIO_CLOSE_HOUR = 24; // 12:00 AM midnight
@@ -430,8 +436,7 @@ export function buildBookingReviewUrl(
   if (decision) {
     params.set("decision", decision);
   }
-  const base =
-    origin ?? (typeof window !== "undefined" ? window.location.origin : "");
+  const base = origin ?? STUDIO_SITE_URL;
   return `${base}/booking-review?${params.toString()}`;
 }
 
@@ -502,72 +507,464 @@ export function formatBookingDateTime(record: Pick<BookingRecord, "dateKey" | "s
   };
 }
 
-export function buildClientPendingEmail(record: BookingRecord): {
+export interface EmailTemplate {
   subject: string;
   body: string;
-} {
+  html: string;
+}
+
+interface EmailDetailRow {
+  label: string;
+  value: string;
+  accent?: boolean;
+}
+
+interface EmailActionButton {
+  label: string;
+  href: string;
+  variant: "primary" | "secondary" | "danger";
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderStudioEmailHtml({
+  eyebrow,
+  statusLabel,
+  statusTone,
+  headline,
+  greeting,
+  intro,
+  rows,
+  noteHeading,
+  noteText,
+  closing,
+  buttons,
+  preheader,
+}: {
+  eyebrow: string;
+  statusLabel: string;
+  statusTone: "gold" | "danger" | "neutral";
+  headline: string;
+  greeting: string;
+  intro: string;
+  rows: EmailDetailRow[];
+  noteHeading?: string;
+  noteText?: string;
+  closing: string;
+  buttons?: EmailActionButton[];
+  preheader: string;
+}): string {
+  const statusStyles =
+    statusTone === "danger"
+      ? "color:#ff6b6b;border:1px solid #ff6b6b;background-color:#261212;"
+      : statusTone === "gold"
+        ? "color:#c5a059;border:1px solid #c5a059;background-color:#1c170d;"
+        : "color:#e0e0e0;border:1px solid #2f2f2f;background-color:#181818;";
+
+  const detailRowsHtml = rows
+    .map(
+      (row, index) => `
+        <tr>
+          <td class="email-detail-label" style="padding:12px 0;${index < rows.length - 1 ? "border-bottom:1px solid #262626;" : ""}font-family:'Courier New',Courier,monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#989898;width:38%;vertical-align:top;">
+            ${escapeHtml(row.label)}
+          </td>
+          <td class="email-detail-value" style="padding:12px 0 12px 16px;${index < rows.length - 1 ? "border-bottom:1px solid #262626;" : ""}font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;color:${row.accent ? "#c5a059" : "#e0e0e0"};font-weight:${row.accent ? "600" : "400"};text-align:right;vertical-align:top;word-break:break-word;">
+            ${escapeHtml(row.value)}
+          </td>
+        </tr>`,
+    )
+    .join("");
+
+  const noteBlockHtml =
+    noteHeading && noteText
+      ? `
+        <tr>
+          <td class="email-pad" style="padding:0 32px 24px;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#171717;border:1px solid #2f2f2f;border-left:2px solid #c5a059;">
+              <tr>
+                <td style="padding:16px 18px;">
+                  <p style="margin:0 0 6px;font-family:'Courier New',Courier,monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#c5a059;">
+                    ${escapeHtml(noteHeading)}
+                  </p>
+                  <p style="margin:0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.55;color:#d6d6d6;white-space:pre-line;">
+                    ${escapeHtml(noteText)}
+                  </p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>`
+      : "";
+
+  const buttonsHtml =
+    buttons && buttons.length > 0
+      ? `
+        <tr>
+          <td class="email-pad" style="padding:0 32px 28px;">
+            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+              <tr>
+                ${buttons
+                  .map((btn, idx) => {
+                    const style =
+                      btn.variant === "primary"
+                        ? "background-color:#c5a059;color:#0a0a0a;border:1px solid #c5a059;"
+                        : btn.variant === "danger"
+                          ? "background-color:#261212;color:#ff6b6b;border:1px solid #ff6b6b;"
+                          : "background-color:transparent;color:#e0e0e0;border:1px solid #4a4a4a;";
+                    const widthAttr = buttons.length > 1 ? ` width="${Math.floor(100 / buttons.length)}%"` : "";
+                    const cellClass = idx === 0 ? "email-btn-cell email-btn-cell-first" : "email-btn-cell";
+                    return `<td${widthAttr} align="center" class="${cellClass}" style="${idx > 0 ? "padding-left:10px;" : ""}padding-top:4px;box-sizing:border-box;">
+                      <a href="${escapeHtml(btn.href)}" target="_blank" rel="noopener noreferrer" style="display:block;width:100%;box-sizing:border-box;padding:13px 16px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;text-decoration:none;text-align:center;${style}">
+                        ${escapeHtml(btn.label)}
+                      </a>
+                    </td>`;
+                  })
+                  .join("")}
+              </tr>
+            </table>
+          </td>
+        </tr>`
+      : "";
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>${escapeHtml(headline)}</title>
+  <style>
+    @media only screen and (max-width: 480px) {
+      .email-outer { padding: 14px 8px !important; }
+      .email-pad { padding-left: 16px !important; padding-right: 16px !important; }
+      .email-header-pad { padding: 20px 16px 18px !important; }
+      .email-footer-pad { padding: 16px !important; }
+      .email-brand-logo { display: block !important; width: 64px !important; }
+      .email-brand-cell { display: block !important; width: 100% !important; padding-left: 0 !important; padding-top: 10px !important; }
+      .email-btn-cell { display: block !important; width: 100% !important; padding-left: 0 !important; padding-top: 10px !important; }
+      .email-btn-cell-first { padding-top: 4px !important; }
+      .email-headline { font-size: 20px !important; }
+      .email-detail-label { width: 42% !important; font-size: 10px !important; }
+      .email-detail-value { font-size: 13px !important; padding-left: 10px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#0a0a0a;color:#e0e0e0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${escapeHtml(preheader)}</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="email-outer" style="background-color:#0a0a0a;padding:28px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#121212;border:1px solid #2f2f2f;">
+          <tr>
+            <td class="email-header-pad" style="padding:28px 32px 24px;border-bottom:1px solid #262626;background-color:#0f0f0f;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td style="vertical-align:middle;">
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td class="email-brand-logo" style="background-color:#ffffff;padding:6px 10px;width:64px;">
+                          <img src="${escapeHtml(STUDIO_LOGO_URL)}" alt="${escapeHtml(STUDIO_NAME)}" width="64" style="display:block;width:64px;height:auto;border:0;" />
+                        </td>
+                        <td class="email-brand-cell" style="padding-left:14px;vertical-align:middle;">
+                          <p style="margin:0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#e0e0e0;">
+                            ${escapeHtml(STUDIO_NAME)}
+                          </p>
+                          <p style="margin:4px 0 0;font-family:'Courier New',Courier,monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#989898;word-break:break-word;">
+                            ${escapeHtml(STUDIO_ENGINEER)} · ${escapeHtml(STUDIO_DOMAIN)}
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="email-pad" style="padding:28px 32px 20px;">
+              <p style="margin:0 0 12px;font-family:'Courier New',Courier,monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#989898;">
+                ${escapeHtml(eyebrow)}
+              </p>
+              <span style="display:inline-block;padding:5px 10px;font-family:'Courier New',Courier,monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;${statusStyles}">
+                ${escapeHtml(statusLabel)}
+              </span>
+              <h1 class="email-headline" style="margin:18px 0 14px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:24px;font-weight:400;line-height:1.25;letter-spacing:-0.01em;color:#ffffff;">
+                ${escapeHtml(headline)}
+              </h1>
+              <p style="margin:0 0 10px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#e0e0e0;">
+                ${escapeHtml(greeting)}
+              </p>
+              <p style="margin:0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#c8c8c8;">
+                ${escapeHtml(intro)}
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="email-pad" style="padding:4px 32px 24px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:1px solid #2f2f2f;border-bottom:1px solid #2f2f2f;">
+                ${detailRowsHtml}
+              </table>
+            </td>
+          </tr>
+
+          ${noteBlockHtml}
+
+          ${buttonsHtml}
+
+          <tr>
+            <td class="email-pad" style="padding:0 32px 28px;">
+              <p style="margin:0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#b0b0b0;">
+                ${escapeHtml(closing)}
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="email-footer-pad" style="padding:20px 32px;border-top:1px solid #262626;background-color:#0f0f0f;">
+              <p style="margin:0 0 4px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;font-weight:500;color:#e0e0e0;">
+                ${escapeHtml(STUDIO_NAME)} · Engineered by ${escapeHtml(STUDIO_ENGINEER)}
+              </p>
+              <p style="margin:0;font-family:'Courier New',Courier,monospace;font-size:11px;letter-spacing:0.06em;color:#989898;">
+                Mon–Sat · 11:00 AM–12:00 AM ET · <a href="${escapeHtml(STUDIO_SITE_URL)}" target="_blank" rel="noopener noreferrer" style="color:#c5a059;text-decoration:none;">${escapeHtml(STUDIO_DOMAIN)}</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+export function buildClientPendingEmail(record: BookingRecord): EmailTemplate {
   const { dateLabel, timeRange, tzAbbr } = formatBookingDateTime(record);
-  const subject = `Pending Approval: Your District 59 Studios Request (${record.ref})`;
+  const partyLabel = `${record.guests} ${record.guests === 1 ? "person" : "people"}`;
+  const durationLabel = `${record.duration} hour${record.duration === 1 ? "" : "s"}`;
+
+  const subject = `Request Received — Thank You for Booking with ${STUDIO_NAME} (${record.ref})`;
   const body = [
-    `Hi ${record.name},`,
+    `Hello ${record.name},`,
     "",
-    "Thanks for requesting a session with District 59 Studios / PRODBYSLATT.",
-    "Your request is currently WAITING FOR APPROVAL. Your slot is not finalized or filled until approved.",
+    `Thank you for booking with ${STUDIO_NAME}. We have received your session request and it is currently pending approval.`,
+    "Please note that your requested time slot is not finalized until you receive a confirmation email from our studio.",
     "",
-    `Reference: ${record.ref}`,
-    "Status: Pending Approval",
+    "SESSION REQUEST SUMMARY",
+    `Reference ID: ${record.ref}`,
+    "Status: Request Received — Pending Approval",
     `Service: ${record.service}`,
     `Date: ${dateLabel}`,
     `Time: ${timeRange} ${tzAbbr}`,
-    `Duration: ${record.duration} hour${record.duration === 1 ? "" : "s"}`,
-    `Party size: ${record.guests} ${record.guests === 1 ? "person" : "people"}`,
-    `Estimated total: $${record.total} (payment collected separately upon approval or arrival)`,
-    ...(record.notes ? [`Notes: ${record.notes}`] : []),
+    `Duration: ${durationLabel}`,
+    `Party Size: ${partyLabel}`,
+    `Estimated Total: $${record.total} (payment collected separately upon approval or arrival)`,
+    ...(record.notes ? [`Session Notes: ${record.notes}`] : []),
     "",
-    "We will send a follow-up confirmation email once your request is approved or declined.",
+    "WHAT HAPPENS NEXT",
+    "Our team will review your request and send a follow-up email letting you know whether your session is Confirmed or Declined. Stems turnaround is 3 days following your session.",
     "",
-    "District 59 Studios · PRODBYSLATT",
+    `Thank you for choosing ${STUDIO_NAME}.`,
+    "",
+    "Best regards,",
+    STUDIO_NAME,
+    `Engineered by ${STUDIO_ENGINEER}`,
+    STUDIO_SITE_URL,
   ].join("\n");
 
-  return { subject, body };
+  const rows: EmailDetailRow[] = [
+    { label: "Reference ID", value: record.ref },
+    { label: "Status", value: "Pending Approval", accent: true },
+    { label: "Service", value: record.service },
+    { label: "Date", value: dateLabel },
+    { label: "Time", value: `${timeRange} ${tzAbbr}` },
+    { label: "Duration", value: durationLabel },
+    { label: "Party Size", value: partyLabel },
+    { label: "Estimated Total", value: `$${record.total} (paid separately)`, accent: true },
+  ];
+
+  const html = renderStudioEmailHtml({
+    eyebrow: "Booking Confirmation · Receipt",
+    statusLabel: "Request Received — Pending Approval",
+    statusTone: "gold",
+    headline: "Thank you for booking with District 59 Studios",
+    greeting: `Hello ${record.name},`,
+    intro: `Thank you for booking with ${STUDIO_NAME}. We have received your session request and our studio team is reviewing it now. Your time slot is not finalized until you receive a confirmation email.`,
+    rows,
+    noteHeading: record.notes ? "Your Session Notes" : undefined,
+    noteText: record.notes || undefined,
+    closing:
+      "We will follow up shortly to confirm or decline your requested time slot. Stems turnaround is 3 days following your session. Payment is collected separately upon approval or arrival.",
+    buttons: [
+      { label: "Visit district59studios.com", href: STUDIO_SITE_URL, variant: "secondary" },
+    ],
+    preheader: `Thank you for booking with ${STUDIO_NAME}. Request ${record.ref} is pending approval.`,
+  });
+
+  return { subject, body, html };
+}
+
+export function buildOwnerNotificationEmail(
+  record: BookingRecord,
+  origin?: string,
+): EmailTemplate {
+  const { dateLabel, timeRange, tzAbbr } = formatBookingDateTime(record);
+  const partyLabel = `${record.guests} ${record.guests === 1 ? "person" : "people"}`;
+  const durationLabel = `${record.duration} hour${record.duration === 1 ? "" : "s"}`;
+  const approveUrl = buildBookingReviewUrl(record, "approve", origin);
+  const denyUrl = buildBookingReviewUrl(record, "deny", origin);
+
+  const subject = `[Action Required] Booking Request ${record.ref} — ${record.name} · ${dateLabel} (${timeRange})`;
+  const body = [
+    `New booking request received on ${STUDIO_DOMAIN}.`,
+    "Status: Pending Approval — This time slot is NOT filled yet.",
+    "",
+    "CLIENT DETAILS",
+    `Name: ${record.name}`,
+    `Email: ${record.email}`,
+    `Party Size: ${partyLabel} (max ${MAX_GUESTS})`,
+    "",
+    "SESSION DETAILS",
+    `Reference ID: ${record.ref}`,
+    `Service: ${record.service}`,
+    `Date: ${dateLabel} (${record.dateKey})`,
+    `Time: ${timeRange} ${tzAbbr} (${STUDIO_TIMEZONE})`,
+    `Duration: ${durationLabel} (max ${MAX_DURATION_HOURS} hrs)`,
+    `Estimated Total: $${record.total} (no online payment — collected separately)`,
+    ...(record.notes ? [`Session Notes: ${record.notes}`] : []),
+    "",
+    "ACTION REQUIRED — APPROVE OR DENY",
+    `Approve Request: ${approveUrl}`,
+    `Deny Request: ${denyUrl}`,
+    "",
+    `Selecting an option opens your ${STUDIO_NAME} review page to record the decision and send the Confirmed or Declined follow-up email to ${record.email}.`,
+    STUDIO_SITE_URL,
+  ].join("\n");
+
+  const rows: EmailDetailRow[] = [
+    { label: "Reference ID", value: record.ref },
+    { label: "Client Name", value: record.name },
+    { label: "Client Email", value: record.email },
+    { label: "Service", value: record.service },
+    { label: "Date", value: dateLabel },
+    { label: "Time", value: `${timeRange} ${tzAbbr}` },
+    { label: "Duration", value: durationLabel },
+    { label: "Party Size", value: partyLabel },
+    { label: "Estimated Total", value: `$${record.total} (paid separately)`, accent: true },
+  ];
+
+  const html = renderStudioEmailHtml({
+    eyebrow: "Studio Owner Alert",
+    statusLabel: "Action Required — Pending Approval",
+    statusTone: "gold",
+    headline: `New booking request from ${record.name}`,
+    greeting: `${STUDIO_NAME} Team,`,
+    intro: `A new studio session request was submitted on ${STUDIO_DOMAIN}. Review the details below and choose Approve or Deny — the slot remains open until approved.`,
+    rows,
+    noteHeading: record.notes ? "Client Session Notes" : undefined,
+    noteText: record.notes || undefined,
+    closing: `Choosing Approve or Deny opens the review page on ${STUDIO_DOMAIN} to record your decision and prepare the client's Confirmed or Declined follow-up email.`,
+    buttons: [
+      { label: "Approve Request", href: approveUrl, variant: "primary" },
+      { label: "Deny Request", href: denyUrl, variant: "danger" },
+    ],
+    preheader: `New request ${record.ref} from ${record.name} for ${dateLabel} at ${timeRange}.`,
+  });
+
+  return { subject, body, html };
 }
 
 export function buildClientDecisionEmail(
   record: BookingRecord,
   decision: BookingDecision,
   ownerNote = "",
-): { subject: string; body: string } {
+): EmailTemplate {
   const { dateLabel, timeRange, tzAbbr } = formatBookingDateTime(record);
   const approved = decision === "approve";
-  const subject = approved
-    ? `Confirmed: Your District 59 Studios Session (${record.ref})`
-    : `Update on Your District 59 Studios Request (${record.ref})`;
+  const statusWord = approved ? "Confirmed" : "Declined";
+  const partyLabel = `${record.guests} ${record.guests === 1 ? "person" : "people"}`;
+  const durationLabel = `${record.duration} hour${record.duration === 1 ? "" : "s"}`;
+  const trimmedNote = ownerNote.trim();
 
-  const lines = [
-    `Hi ${record.name},`,
+  const subject = approved
+    ? `Booking Confirmed — ${STUDIO_NAME} (${record.ref})`
+    : `Booking Update: Request Declined — ${STUDIO_NAME} (${record.ref})`;
+
+  const body = [
+    `Hello ${record.name},`,
     "",
+    `Thank you for booking with ${STUDIO_NAME}, your request is now ${statusWord}.`,
     approved
-      ? "Great news — your studio session request has been APPROVED and your slot is now confirmed."
-      : "Thank you for your interest in District 59 Studios / PRODBYSLATT. Unfortunately, we are unable to approve the requested time slot and have kept it open.",
+      ? `Your studio session with ${STUDIO_ENGINEER} has been approved and your requested time slot is officially reserved.`
+      : "Unfortunately, we are unable to accommodate your requested time slot at this time and have kept it open. We appreciate your interest and would be glad to host you on another available date.",
     "",
-    `Reference: ${record.ref}`,
-    `Status: ${approved ? "APPROVED & CONFIRMED" : "DECLINED"}`,
+    "BOOKING DETAILS",
+    `Reference ID: ${record.ref}`,
+    `Status: ${statusWord}`,
     `Service: ${record.service}`,
     `Date: ${dateLabel}`,
     `Time: ${timeRange} ${tzAbbr}`,
-    `Duration: ${record.duration} hour${record.duration === 1 ? "" : "s"}`,
-    `Party size: ${record.guests} ${record.guests === 1 ? "person" : "people"}`,
-    `Estimated total: $${record.total} (no online payment — collected separately)`,
-    ...(ownerNote.trim() ? ["", `Note from studio: ${ownerNote.trim()}`] : []),
+    `Duration: ${durationLabel}`,
+    `Party Size: ${partyLabel}`,
+    `Estimated Total: $${record.total} (payment collected separately)`,
+    ...(trimmedNote ? ["", "NOTE FROM THE STUDIO", trimmedNote] : []),
     "",
     approved
-      ? "Please plan to arrive a few minutes before your start time. Stems turnaround is 3 days following your session."
-      : "Feel free to submit another request on our site for a different date or time.",
+      ? "Please plan to arrive a few minutes before your scheduled start time. Payment is collected separately upon arrival or as arranged. Stems turnaround is 3 days following your session."
+      : `If you would like to request a different date or time, please visit ${STUDIO_SITE_URL} to submit a new booking request.`,
     "",
-    "District 59 Studios · PRODBYSLATT",
+    `Thank you for choosing ${STUDIO_NAME}.`,
+    "",
+    "Best regards,",
+    STUDIO_NAME,
+    `Engineered by ${STUDIO_ENGINEER}`,
+    STUDIO_SITE_URL,
+  ].join("\n");
+
+  const rows: EmailDetailRow[] = [
+    { label: "Reference ID", value: record.ref },
+    { label: "Status", value: statusWord, accent: approved },
+    { label: "Service", value: record.service },
+    { label: "Date", value: dateLabel },
+    { label: "Time", value: `${timeRange} ${tzAbbr}` },
+    { label: "Duration", value: durationLabel },
+    { label: "Party Size", value: partyLabel },
+    { label: "Estimated Total", value: `$${record.total} (paid separately)`, accent: approved },
   ];
 
-  return { subject, body: lines.join("\n") };
+  const html = renderStudioEmailHtml({
+    eyebrow: "Booking Status Update",
+    statusLabel: approved ? "Booking Confirmed" : "Request Declined",
+    statusTone: approved ? "gold" : "danger",
+    headline: `Your booking request is now ${statusWord}`,
+    greeting: `Hello ${record.name},`,
+    intro: approved
+      ? `Thank you for booking with ${STUDIO_NAME}, your request is now Confirmed. Your session with ${STUDIO_ENGINEER} is officially scheduled.`
+      : `Thank you for booking with ${STUDIO_NAME}, your request is now Declined. Unfortunately, we are unable to accommodate the requested time slot and have kept it open.`,
+    rows,
+    noteHeading: trimmedNote ? "Note from the Studio" : undefined,
+    noteText: trimmedNote || undefined,
+    closing: approved
+      ? "Please plan to arrive a few minutes before your scheduled start time. Payment is collected separately upon arrival or as arranged, and stems turnaround is 3 days following your session."
+      : `We appreciate your interest in ${STUDIO_NAME}. Whenever you are ready, you can request a different date or time directly on our website.`,
+    buttons: [
+      {
+        label: approved ? "Visit district59studios.com" : "Request Another Time",
+        href: approved ? STUDIO_SITE_URL : `${STUDIO_SITE_URL}/#contact`,
+        variant: approved ? "primary" : "secondary",
+      },
+    ],
+    preheader: `Thank you for booking with ${STUDIO_NAME}, your request is now ${statusWord}.`,
+  });
+
+  return { subject, body, html };
 }
 
 export function buildMailtoHref(to: string, subject: string, body: string): string {

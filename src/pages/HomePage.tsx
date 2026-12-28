@@ -259,7 +259,7 @@ export default function HomePage() {
           namePlaceholder="Your Name"
           emailPlaceholder="Your Email"
           buttonText="Submit Request"
-          successText="Your request is waiting for approval. Your time slot is not finalized until approved, and we will follow up once it is reviewed."
+          successText="Thank you for booking with District 59 Studios. Your request has been received and is pending approval — your time slot is not finalized until confirmed."
           errorText="Please provide a valid email address so we can reply."
           sendingText="Sending..."
           sendErrorText="Submission failed. Please try again."

@@ -5,7 +5,10 @@ import {
   ArrowLeft,
   Check,
   Clock,
+  Code,
   Copy,
+  Eye,
+  FileText,
   Mail,
   X,
 } from "lucide-react";
@@ -16,10 +19,14 @@ import BlurReveal from "@/components/kit/BlurReveal";
 import ParticleDriftStage from "@/components/kit/ParticleDriftStage";
 import { useSiteForm } from "@/components/kit/submitForm";
 import {
+  STUDIO_DOMAIN,
+  STUDIO_SITE_URL,
   STUDIO_TIMEZONE,
   buildBookingReviewUrl,
   buildClientDecisionEmail,
+  buildClientPendingEmail,
   buildMailtoHref,
+  buildOwnerNotificationEmail,
   formatBookingDateTime,
   loadLocalBookingRecords,
   parseBookingFromSearchParams,
@@ -27,6 +34,7 @@ import {
   type BookingDecision,
   type BookingRecord,
   type BookingStatus,
+  type EmailTemplate,
 } from "@/utils/booking";
 
 const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
@@ -55,6 +63,9 @@ function statusBadgeMeta(status: BookingStatus): {
   };
 }
 
+type EmailTabId = "decision" | "received" | "owner";
+type EmailViewMode = "preview" | "text" | "html";
+
 function ReviewDetailPanel({
   initialRecord,
   initialDecision,
@@ -75,6 +86,8 @@ function ReviewDetailPanel({
       (existingRecord.status === "denied" ? "deny" : "approve"),
   );
   const [ownerNote, setOwnerNote] = useState(existingRecord.ownerNote ?? "");
+  const [activeTab, setActiveTab] = useState<EmailTabId>("decision");
+  const [viewMode, setViewMode] = useState<EmailViewMode>("preview");
   const [copied, setCopied] = useState(false);
 
   const { dateLabel, timeRange, tzAbbr } = useMemo(
@@ -94,6 +107,22 @@ function ReviewDetailPanel({
     () => buildClientDecisionEmail(record, decision, ownerNote),
     [record, decision, ownerNote],
   );
+  const receivedEmail = useMemo(
+    () => buildClientPendingEmail(record),
+    [record],
+  );
+  const ownerEmail = useMemo(
+    () => buildOwnerNotificationEmail(record),
+    [record],
+  );
+
+  const activeTemplate: EmailTemplate =
+    activeTab === "decision"
+      ? clientEmail
+      : activeTab === "received"
+        ? receivedEmail
+        : ownerEmail;
+  const isClientEmail = activeTab !== "owner";
 
   const form = useSiteForm(() => {
     const updated: BookingRecord = {
@@ -111,9 +140,10 @@ function ReviewDetailPanel({
   };
 
   const handleCopyEmail = async () => {
-    const text = `Subject: ${clientEmail.subject}
-
-${clientEmail.body}`;
+    const text =
+      viewMode === "html"
+        ? activeTemplate.html
+        : `Subject: ${activeTemplate.subject}\n\n${activeTemplate.body}`;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -124,7 +154,7 @@ ${clientEmail.body}`;
   };
 
   const badge = statusBadgeMeta(record.status);
-  const emailSubject = `[${decision === "approve" ? "APPROVED" : "DENIED"}] Booking ${record.ref} — ${record.name} · ${dateLabel}`;
+  const emailSubject = `[${decision === "approve" ? "CONFIRMED" : "DECLINED"}] Booking ${record.ref} — ${record.name} · ${dateLabel}`;
 
   return (
     <div className="flex flex-col gap-8">
@@ -229,18 +259,19 @@ ${clientEmail.body}`;
       {/* Owner Decision Form */}
       <form
         onSubmit={handleSubmit}
-        className="grid grid-cols-1 gap-6 border-t border-border pt-8 lg:grid-cols-[1.25fr_1fr] lg:items-start lg:gap-8"
+        className="grid grid-cols-1 gap-6 border-t border-border pt-8 lg:grid-cols-[1fr_1.2fr] lg:items-start lg:gap-8"
       >
         {form.honeypot}
         <input type="hidden" name="emailSubject" value={emailSubject} />
         <input type="hidden" name="requestRef" value={record.ref} />
+        <input type="hidden" name="website" value={STUDIO_SITE_URL} />
         <input
           type="hidden"
           name="decision"
           value={
             decision === "approve"
-              ? "APPROVED — Slot confirmed"
-              : "DENIED — Slot kept open"
+              ? "CONFIRMED — Slot approved"
+              : "DECLINED — Slot kept open"
           }
         />
         <input type="hidden" name="clientName" value={record.name} />
@@ -401,52 +432,160 @@ ${clientEmail.body}`;
           </div>
         </div>
 
-        {/* Client Follow-Up Email Preview */}
-        <aside className="flex flex-col gap-4 border border-border bg-[color-mix(in_srgb,var(--foreground)_3%,transparent)] p-5">
-          <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-            <h2 className="font-sans text-[length:var(--text-label)] font-normal uppercase tracking-[var(--label-tracking)]">
-              Client Follow-Up Email
-            </h2>
-            <Mail className="size-4 text-accent" strokeWidth={1.6} />
+        {/* Email Templates Preview */}
+        <aside className="flex min-w-0 flex-col gap-4 border border-border bg-[color-mix(in_srgb,var(--foreground)_3%,transparent)] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+            <div className="flex items-center gap-2">
+              <Mail className="size-4 text-accent" strokeWidth={1.6} />
+              <h2 className="font-sans text-[length:var(--text-label)] font-normal uppercase tracking-[var(--label-tracking)]">
+                Email Templates · {STUDIO_DOMAIN}
+              </h2>
+            </div>
+            <div className="inline-flex border border-border">
+              {(
+                [
+                  { id: "preview", label: "Preview", Icon: Eye },
+                  { id: "text", label: "Text", Icon: FileText },
+                  { id: "html", label: "HTML", Icon: Code },
+                ] as const
+              ).map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={viewMode === id}
+                  onClick={() => setViewMode(id)}
+                  className={cn(
+                    "inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 font-mono text-[0.7rem] uppercase tracking-[0.04em] transition-colors duration-200",
+                    viewMode === id
+                      ? "bg-accent text-accent-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Icon className="size-3" strokeWidth={1.7} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
           </div>
+
+          <div
+            role="tablist"
+            aria-label="Booking email templates"
+            className="grid grid-cols-1 gap-1.5 sm:grid-cols-3"
+          >
+            {(
+              [
+                {
+                  id: "decision",
+                  label:
+                    decision === "approve"
+                      ? "Confirmed"
+                      : "Declined",
+                },
+                { id: "received", label: "Request Received" },
+                { id: "owner", label: "Owner Alert" },
+              ] as const
+            ).map((tab) => {
+              const selected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setCopied(false);
+                  }}
+                  className={cn(
+                    "cursor-pointer border px-2.5 py-2 text-center font-mono text-[0.72rem] uppercase tracking-[0.04em] transition-colors duration-200",
+                    selected
+                      ? "border-accent bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] text-foreground"
+                      : "border-border text-muted-foreground hover:border-[color-mix(in_srgb,var(--foreground)_35%,transparent)] hover:text-foreground",
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
           <p className="text-[length:var(--text-small)] leading-[1.45] text-muted-foreground">
-            Automatic client confirmation emails are not connected yet. Use
-            Email Client or Copy to send this follow-up directly.
+            {isClientEmail
+              ? "Automatic client emails are not connected yet. Send this template directly with Email Client or copy the Text / HTML for your email service."
+              : "Preview of the notification sent to you on new bookings, including Approve and Deny action links to this review page."}
           </p>
-          <div className="flex flex-col gap-1 text-[length:var(--text-small)]">
-            <p className="font-mono text-[length:var(--text-label)] uppercase text-muted-foreground">
-              To
-            </p>
-            <p className="break-all">{record.email}</p>
+
+          <div className="grid grid-cols-1 gap-2 border-y border-border py-3 text-[length:var(--text-small)]">
+            <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
+              <span className="shrink-0 font-mono text-[length:var(--text-label)] uppercase text-muted-foreground">
+                To
+              </span>
+              <span className="break-all">
+                {isClientEmail
+                  ? record.email
+                  : "Studio owner (your configured form email)"}
+              </span>
+            </div>
+            <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
+              <span className="shrink-0 font-mono text-[length:var(--text-label)] uppercase text-muted-foreground">
+                Subject
+              </span>
+              <span>{activeTemplate.subject}</span>
+            </div>
           </div>
-          <div className="flex flex-col gap-1 text-[length:var(--text-small)]">
-            <p className="font-mono text-[length:var(--text-label)] uppercase text-muted-foreground">
-              Subject
-            </p>
-            <p>{clientEmail.subject}</p>
-          </div>
-          <pre className="max-h-60 overflow-y-auto whitespace-pre-wrap border border-border bg-[color-mix(in_srgb,var(--background)_70%,transparent)] p-3.5 font-sans text-[length:var(--text-small)] leading-[1.45] text-muted-foreground">
-            {clientEmail.body}
-          </pre>
+
+          {viewMode === "preview" && (
+            <iframe
+              title={`${activeTab} email preview`}
+              sandbox=""
+              srcDoc={activeTemplate.html}
+              className="h-[29rem] w-full border border-border bg-[#0a0a0a]"
+            />
+          )}
+
+          {viewMode === "text" && (
+            <pre className="max-h-[29rem] overflow-y-auto whitespace-pre-wrap border border-border bg-[color-mix(in_srgb,var(--background)_70%,transparent)] p-3.5 font-sans text-[length:var(--text-small)] leading-[1.5] text-muted-foreground">
+              {activeTemplate.body}
+            </pre>
+          )}
+
+          {viewMode === "html" && (
+            <pre className="max-h-[29rem] overflow-auto whitespace-pre border border-border bg-[color-mix(in_srgb,var(--background)_70%,transparent)] p-3.5 font-mono text-[0.75rem] leading-[1.45] text-muted-foreground">
+              {activeTemplate.html}
+            </pre>
+          )}
+
           <div className="flex flex-col gap-2 sm:flex-row">
-            <a
-              href={buildMailtoHref(
-                record.email,
-                clientEmail.subject,
-                clientEmail.body,
-              )}
-              className="btn-primary flex-1 justify-center"
-            >
-              <Mail className="size-4" strokeWidth={1.6} />
-              <span>Email Client</span>
-            </a>
+            {isClientEmail && (
+              <a
+                href={buildMailtoHref(
+                  record.email,
+                  activeTemplate.subject,
+                  activeTemplate.body,
+                )}
+                className="btn-primary flex-1 justify-center"
+              >
+                <Mail className="size-4" strokeWidth={1.6} />
+                <span>Email Client</span>
+              </a>
+            )}
             <button
               type="button"
               onClick={handleCopyEmail}
-              className="btn-secondary justify-center"
+              className={cn(
+                "btn-secondary justify-center",
+                !isClientEmail && "flex-1",
+              )}
             >
               <Copy className="size-4" strokeWidth={1.6} />
-              <span>{copied ? "Copied" : "Copy"}</span>
+              <span>
+                {copied
+                  ? "Copied"
+                  : viewMode === "html"
+                    ? "Copy HTML"
+                    : "Copy Text"}
+              </span>
             </button>
           </div>
         </aside>
