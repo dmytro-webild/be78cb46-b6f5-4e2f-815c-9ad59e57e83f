@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import useMenuDialog from "@/components/kit/useMenuDialog";
+import BrandLogo from "@/components/BrandLogo";
 
 type NavbarDriftProps = {
   brand?: string;
@@ -30,10 +31,13 @@ export default function NavbarDrift({
   return (
     <header className={`fixed left-1/2 top-3.5 z-50 w-[min(41.25rem,100%-2*var(--gutter))] -translate-x-1/2 ${className ?? ""}`}>
       <div ref={panelRef} className="relative border border-border bg-[color-mix(in_srgb,var(--background)_72%,transparent)] text-foreground backdrop-blur-[14px]">
-        <div className="flex h-[2.875rem] items-center justify-between gap-4 py-[7px] pl-4 pr-[7px]">
-          <a href="#home" className="flex items-center gap-2.5 text-[length:var(--text-body)]">
+        <div className="flex h-[2.875rem] items-center justify-between gap-4 py-[7px] pl-3.5 pr-[7px]">
+          <a href="/#home" className="flex items-center gap-2.5 text-[length:var(--text-body)]">
             {logoSrc ? (
-              <img src={logoSrc} alt={brand} loading="eager" decoding="async" className="h-[1.5rem] w-auto max-w-[9rem] object-contain" />
+              <>
+                <BrandLogo src={logoSrc} alt="" loading="eager" className="h-[2.125rem]" />
+                <p className="whitespace-nowrap">{brand}</p>
+              </>
             ) : (
               <>
                 <svg viewBox="0 0 18 18" aria-hidden="true" className="size-[18px]">

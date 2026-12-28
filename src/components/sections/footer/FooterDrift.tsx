@@ -1,3 +1,5 @@
+import BrandLogo from "@/components/BrandLogo";
+
 type FooterDriftProps = {
   brand?: string;
   logoSrc?: string;
@@ -23,9 +25,9 @@ export default function FooterDrift({
     <footer aria-label="Footer" className={`relative pb-[var(--gutter)] ${className ?? ""}`}>
       <div className="mx-auto grid w-[var(--container)] grid-cols-2 gap-8 border border-border bg-[color-mix(in_srgb,var(--background)_85%,transparent)] p-[1.375rem] backdrop-blur-[14px] lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:p-8">
         <div className="col-span-2 grid content-start gap-[1.125rem] lg:col-span-1">
-          <a href="#home" className="flex items-center gap-2.5 text-[length:var(--text-body)]">
+          <a href="#home" className="inline-flex items-center gap-2.5 text-[length:var(--text-body)]">
             {logoSrc ? (
-              <img src={logoSrc} alt={brand} loading="lazy" decoding="async" className="h-[2rem] w-auto max-w-[14rem] object-contain" />
+              <BrandLogo src={logoSrc} alt={brand} loading="lazy" className="h-[5.5rem] sm:h-[6.25rem]" />
             ) : (
               <>
                 <svg viewBox="0 0 18 18" aria-hidden="true" className="size-[18px]">

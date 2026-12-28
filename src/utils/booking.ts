@@ -52,6 +52,28 @@ export interface BookingValidationErrors {
   guests?: string;
 }
 
+export type BookingStatus = "pending" | "approved" | "denied";
+export type BookingDecision = "approve" | "deny";
+
+export interface BookingRecord {
+  ref: string;
+  status: BookingStatus;
+  name: string;
+  email: string;
+  service: string;
+  dateKey: string;
+  startHour: number;
+  duration: number;
+  guests: number;
+  total: number;
+  notes: string;
+  ownerNote?: string;
+  createdAt: string;
+  decidedAt?: string;
+}
+
+const BOOKINGS_STORAGE_KEY = "district59_booking_requests_v1";
+
 export function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
@@ -208,11 +230,21 @@ export function getMonthStartWeekday(year: number, month: number): number {
   return new Date(Date.UTC(year, month - 1, 1, 12)).getUTCDay();
 }
 
+export function slotsOverlap(
+  startA: number,
+  durationA: number,
+  startB: number,
+  durationB: number,
+): boolean {
+  return startA < startB + durationB && startB < startA + durationA;
+}
+
 export function getStartHourStatus(
   dateKey: string,
   startHour: number,
   duration: number,
   nowMs = Date.now(),
+  approvedBookings: BookingRecord[] = [],
 ): { available: boolean; reason?: string } {
   const parts = parseDateKey(dateKey);
   if (!parts) return { available: false, reason: "Select a valid date" };
@@ -235,6 +267,15 @@ export function getStartHourStatus(
       reason: `Only ${remaining} hr${remaining === 1 ? "" : "s"} left before 12:00 AM`,
     };
   }
+  const conflictsWithApproved = approvedBookings.some(
+    (b) =>
+      b.status === "approved" &&
+      b.dateKey === dateKey &&
+      slotsOverlap(startHour, duration, b.startHour, b.duration),
+  );
+  if (conflictsWithApproved) {
+    return { available: false, reason: "Slot already booked" };
+  }
   return { available: true };
 }
 
@@ -242,22 +283,27 @@ export function getAvailableStartHours(
   dateKey: string,
   duration: number,
   nowMs = Date.now(),
+  approvedBookings: BookingRecord[] = [],
 ): number[] {
   const hours: number[] = [];
   for (let h = STUDIO_OPEN_HOUR; h < STUDIO_CLOSE_HOUR; h++) {
-    if (getStartHourStatus(dateKey, h, duration, nowMs).available) {
+    if (getStartHourStatus(dateKey, h, duration, nowMs, approvedBookings).available) {
       hours.push(h);
     }
   }
   return hours;
 }
 
-export function isDateSelectable(dateKey: string, nowMs = Date.now()): boolean {
+export function isDateSelectable(
+  dateKey: string,
+  nowMs = Date.now(),
+  approvedBookings: BookingRecord[] = [],
+): boolean {
   const parts = parseDateKey(dateKey);
   if (!parts) return false;
   if (dateKey < EARLIEST_DATE_KEY) return false;
   if (isSunday(dateKey)) return false;
-  return getAvailableStartHours(dateKey, MIN_DURATION_HOURS, nowMs).length > 0;
+  return getAvailableStartHours(dateKey, MIN_DURATION_HOURS, nowMs, approvedBookings).length > 0;
 }
 
 export function getInitialBookingDate(nowMs = Date.now()): string {
@@ -289,7 +335,11 @@ export function getDurationOptions(): number[] {
   return options;
 }
 
-export function validateBooking(input: BookingInput, nowMs = Date.now()): BookingValidationErrors {
+export function validateBooking(
+  input: BookingInput,
+  nowMs = Date.now(),
+  approvedBookings: BookingRecord[] = [],
+): BookingValidationErrors {
   const errors: BookingValidationErrors = {};
 
   if (!input.name.trim()) {
@@ -320,7 +370,13 @@ export function validateBooking(input: BookingInput, nowMs = Date.now()): Bookin
   if (input.startHour === null) {
     errors.startHour = "Please choose an available start time.";
   } else if (!errors.dateKey && !errors.duration) {
-    const status = getStartHourStatus(input.dateKey, input.startHour, input.duration, nowMs);
+    const status = getStartHourStatus(
+      input.dateKey,
+      input.startHour,
+      input.duration,
+      nowMs,
+      approvedBookings,
+    );
     if (!status.available) {
       errors.startHour = status.reason ?? "Selected time slot is unavailable.";
     }
@@ -331,4 +387,227 @@ export function validateBooking(input: BookingInput, nowMs = Date.now()): Bookin
   }
 
   return errors;
+}
+
+export function createBookingRef(dateKey: string): string {
+  const compact = dateKey.replace(/-/g, "");
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let suffix = "";
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const bytes = new Uint8Array(4);
+    crypto.getRandomValues(bytes);
+    for (const b of bytes) {
+      suffix += chars[b % chars.length];
+    }
+  } else {
+    for (let i = 0; i < 4; i++) {
+      suffix += chars[Math.floor(Math.random() * chars.length)];
+    }
+  }
+  return `D59-${compact}-${suffix}`;
+}
+
+export function buildBookingReviewUrl(
+  record: Pick<
+    BookingRecord,
+    "ref" | "name" | "email" | "service" | "dateKey" | "startHour" | "duration" | "guests" | "notes"
+  >,
+  decision?: BookingDecision,
+  origin?: string,
+): string {
+  const params = new URLSearchParams();
+  params.set("ref", record.ref);
+  params.set("name", record.name);
+  params.set("email", record.email);
+  params.set("service", record.service);
+  params.set("date", record.dateKey);
+  params.set("start", String(record.startHour));
+  params.set("duration", String(record.duration));
+  params.set("guests", String(record.guests));
+  if (record.notes.trim()) {
+    params.set("notes", record.notes.trim());
+  }
+  if (decision) {
+    params.set("decision", decision);
+  }
+  const base =
+    origin ?? (typeof window !== "undefined" ? window.location.origin : "");
+  return `${base}/booking-review?${params.toString()}`;
+}
+
+export function parseBookingFromSearchParams(params: URLSearchParams): {
+  record: BookingRecord | null;
+  decision?: BookingDecision;
+} {
+  const ref = (params.get("ref") ?? "").trim();
+  const name = (params.get("name") ?? "").trim();
+  const email = (params.get("email") ?? "").trim();
+  const service = (params.get("service") ?? STUDIO_SERVICES[0].label).trim();
+  const dateKey = (params.get("date") ?? "").trim();
+  const startHour = Number(params.get("start"));
+  const duration = Number(params.get("duration"));
+  const guests = Number(params.get("guests"));
+  const notes = (params.get("notes") ?? "").trim();
+  const rawDecision = params.get("decision");
+  const decision: BookingDecision | undefined =
+    rawDecision === "approve" || rawDecision === "deny" ? rawDecision : undefined;
+
+  if (
+    !ref ||
+    !name ||
+    !/.+@.+\..+/.test(email) ||
+    !parseDateKey(dateKey) ||
+    !Number.isInteger(startHour) ||
+    startHour < STUDIO_OPEN_HOUR ||
+    startHour >= STUDIO_CLOSE_HOUR ||
+    !Number.isInteger(duration) ||
+    duration < MIN_DURATION_HOURS ||
+    duration > MAX_DURATION_HOURS ||
+    !Number.isInteger(guests) ||
+    guests < 1 ||
+    guests > MAX_GUESTS
+  ) {
+    return { record: null, decision };
+  }
+
+  return {
+    record: {
+      ref,
+      status: "pending",
+      name,
+      email,
+      service,
+      dateKey,
+      startHour,
+      duration,
+      guests,
+      total: calculateSessionPrice(duration),
+      notes,
+      createdAt: new Date().toISOString(),
+    },
+    decision,
+  };
+}
+
+export function formatBookingDateTime(record: Pick<BookingRecord, "dateKey" | "startHour" | "duration">): {
+  dateLabel: string;
+  timeRange: string;
+  tzAbbr: string;
+} {
+  const tzAbbr = getNyTimeZoneAbbr(record.dateKey, record.startHour);
+  return {
+    dateLabel: formatDateLong(record.dateKey),
+    timeRange: `${formatHour(record.startHour)} – ${formatHour(record.startHour + record.duration)}`,
+    tzAbbr,
+  };
+}
+
+export function buildClientPendingEmail(record: BookingRecord): {
+  subject: string;
+  body: string;
+} {
+  const { dateLabel, timeRange, tzAbbr } = formatBookingDateTime(record);
+  const subject = `Pending Approval: Your District 59 Studios Request (${record.ref})`;
+  const body = [
+    `Hi ${record.name},`,
+    "",
+    "Thanks for requesting a session with District 59 Studios / PRODBYSLATT.",
+    "Your request is currently WAITING FOR APPROVAL. Your slot is not finalized or filled until approved.",
+    "",
+    `Reference: ${record.ref}`,
+    "Status: Pending Approval",
+    `Service: ${record.service}`,
+    `Date: ${dateLabel}`,
+    `Time: ${timeRange} ${tzAbbr}`,
+    `Duration: ${record.duration} hour${record.duration === 1 ? "" : "s"}`,
+    `Party size: ${record.guests} ${record.guests === 1 ? "person" : "people"}`,
+    `Estimated total: $${record.total} (payment collected separately upon approval or arrival)`,
+    ...(record.notes ? [`Notes: ${record.notes}`] : []),
+    "",
+    "We will send a follow-up confirmation email once your request is approved or declined.",
+    "",
+    "District 59 Studios · PRODBYSLATT",
+  ].join("\n");
+
+  return { subject, body };
+}
+
+export function buildClientDecisionEmail(
+  record: BookingRecord,
+  decision: BookingDecision,
+  ownerNote = "",
+): { subject: string; body: string } {
+  const { dateLabel, timeRange, tzAbbr } = formatBookingDateTime(record);
+  const approved = decision === "approve";
+  const subject = approved
+    ? `Confirmed: Your District 59 Studios Session (${record.ref})`
+    : `Update on Your District 59 Studios Request (${record.ref})`;
+
+  const lines = [
+    `Hi ${record.name},`,
+    "",
+    approved
+      ? "Great news — your studio session request has been APPROVED and your slot is now confirmed."
+      : "Thank you for your interest in District 59 Studios / PRODBYSLATT. Unfortunately, we are unable to approve the requested time slot and have kept it open.",
+    "",
+    `Reference: ${record.ref}`,
+    `Status: ${approved ? "APPROVED & CONFIRMED" : "DECLINED"}`,
+    `Service: ${record.service}`,
+    `Date: ${dateLabel}`,
+    `Time: ${timeRange} ${tzAbbr}`,
+    `Duration: ${record.duration} hour${record.duration === 1 ? "" : "s"}`,
+    `Party size: ${record.guests} ${record.guests === 1 ? "person" : "people"}`,
+    `Estimated total: $${record.total} (no online payment — collected separately)`,
+    ...(ownerNote.trim() ? ["", `Note from studio: ${ownerNote.trim()}`] : []),
+    "",
+    approved
+      ? "Please plan to arrive a few minutes before your start time. Stems turnaround is 3 days following your session."
+      : "Feel free to submit another request on our site for a different date or time.",
+    "",
+    "District 59 Studios · PRODBYSLATT",
+  ];
+
+  return { subject, body: lines.join("\n") };
+}
+
+export function buildMailtoHref(to: string, subject: string, body: string): string {
+  return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+/**
+ * Local browser-only booking persistence.
+ * Stored in the current browser's localStorage only — approving a booking here
+ * will not block that time slot for other visitors or devices until connected
+ * to a shared backend database.
+ */
+export function loadLocalBookingRecords(): BookingRecord[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(BOOKINGS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as BookingRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalBookingRecord(record: BookingRecord): void {
+  if (typeof window === "undefined") return;
+  try {
+    const existing = loadLocalBookingRecords();
+    const index = existing.findIndex((item) => item.ref === record.ref);
+    if (index >= 0) {
+      existing[index] = record;
+    } else {
+      existing.unshift(record);
+    }
+    window.localStorage.setItem(BOOKINGS_STORAGE_KEY, JSON.stringify(existing.slice(0, 50)));
+  } catch {
+    // ignore storage errors in restricted contexts
+  }
+}
+
+export function getLocalApprovedBookings(): BookingRecord[] {
+  return loadLocalBookingRecords().filter((item) => item.status === "approved");
 }

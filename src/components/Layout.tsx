@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 import NavbarDrift from "@/components/navbars/NavbarDrift";
 import FooterDrift from "@/components/sections/footer/FooterDrift";
+import { STUDIO_LOGO_URL } from "@/components/BrandLogo";
 
 export default function Layout() {
   return (
@@ -8,6 +9,7 @@ export default function Layout() {
       <header data-webild-section="Header">
         <NavbarDrift
           brand="District 59 Studios"
+          logoSrc={STUDIO_LOGO_URL}
           navItems={[
             {
               name: "Home",
@@ -38,6 +40,7 @@ export default function Layout() {
       <footer data-webild-section="Footer" data-section="footer">
         <FooterDrift
           brand="District 59 Studios"
+          logoSrc={STUDIO_LOGO_URL}
           note="Professional recording studio in New York engineered by PRODBYSLATT. Quality vocal recording, mixing, and mastering sessions."
           columns={[
             {

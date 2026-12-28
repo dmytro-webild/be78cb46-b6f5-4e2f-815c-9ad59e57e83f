@@ -7,6 +7,7 @@ import FaqPaperAccordion from "@/components/sections/faq/FaqPaperAccordion";
 import ContactInlineField from "@/components/sections/contact/ContactInlineField";
 import ParticleDriftStage from "@/components/kit/ParticleDriftStage";
 import LoaderParticleCount from "@/components/loaders/LoaderParticleCount";
+import { STUDIO_LOGO_URL } from "@/components/BrandLogo";
 
 export default function HomePage() {
   return (
@@ -17,12 +18,15 @@ export default function HomePage() {
 
       <LoaderParticleCount
         brand="District 59 Studios"
+        logoSrc={STUDIO_LOGO_URL}
         label="Initializing Studio Signal"
         introDelay={1.4}
       />
 
       <div id="home" data-webild-section="HeroDrift" data-webild-section-id="HeroDrift-1" data-section="home">
         <HeroDrift
+          logoSrc={STUDIO_LOGO_URL}
+          logoAlt="District 59 Studios"
           title="PRODBYSLATT Studio Sessions"
           description="Premium recording, mixing, and mastering in our professional studio. Stems turnaround in 3 days. Available Mon-Sat."
           tags={[
@@ -201,7 +205,7 @@ export default function HomePage() {
           namePlaceholder="Your Name"
           emailPlaceholder="Your Email"
           buttonText="Submit Request"
-          successText="Request received. We will contact you shortly regarding your studio session."
+          successText="Your request is waiting for approval. Your time slot is not finalized until approved, and we will follow up once it is reviewed."
           errorText="Please provide a valid email address so we can reply."
           sendingText="Sending..."
           sendErrorText="Submission failed. Please try again."
