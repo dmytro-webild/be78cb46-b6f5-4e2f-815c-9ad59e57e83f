@@ -1,12 +1,13 @@
 import HeroDrift from "@/components/sections/hero/HeroDrift";
 import StatementStarPassage from "@/components/sections/statement/StatementStarPassage";
 import ServicesTiltCards from "@/components/sections/features/ServicesTiltCards";
+import LiquidGlassCarousel from "@/components/library/osmo/sliders/LiquidGlassCarousel";
 import PricingGlassTiers from "@/components/sections/pricing/PricingGlassTiers";
 import TestimonialPaperCarousel from "@/components/sections/testimonial/TestimonialPaperCarousel";
 import FaqPaperAccordion from "@/components/sections/faq/FaqPaperAccordion";
 import ContactInlineField from "@/components/sections/contact/ContactInlineField";
 import ParticleDriftStage from "@/components/kit/ParticleDriftStage";
-import LoaderParticleCount from "@/components/loaders/LoaderParticleCount";
+import NameWipeLoader from "@/components/showcase/NameWipeLoader";
 import { STUDIO_LOGO_URL } from "@/components/BrandLogo";
 
 export default function HomePage() {
@@ -16,12 +17,7 @@ export default function HomePage() {
         variant="wave"
       />
 
-      <LoaderParticleCount
-        brand="District 59 Studios"
-        logoSrc={STUDIO_LOGO_URL}
-        label="Initializing Studio Signal"
-        introDelay={1.4}
-      />
+      <NameWipeLoader name="District 59 Studios" />
 
       <div id="home" data-webild-section="HeroDrift" data-webild-section-id="HeroDrift-1" data-section="home">
         <HeroDrift
@@ -38,7 +34,7 @@ export default function HomePage() {
             text: "Book Now",
             href: "#contact"
           }}
-          introDelay={1.4}
+          introDelay={2.2}
         />
       </div>
 
@@ -77,6 +73,64 @@ export default function HomePage() {
             }
           ]}
           linkText="Book Session"
+        />
+      </div>
+
+      <div id="gallery" data-webild-section="LiquidGlassCarousel" data-webild-section-id="LiquidGlassCarousel-1" data-section="gallery">
+        <LiquidGlassCarousel
+          tag="Inside the Studio"
+          heading="District 59 Sessions"
+          items={[
+            {
+              image: "https://img.b2bpic.net/free-photo/side-view-man-singing-studio_23-2150232083.jpg",
+              title: "Professional Recording",
+              subtitle: "Vocal & Instrument Tracking",
+              alt: "Side view man singing in studio",
+              href: "#pricing"
+            },
+            {
+              image: "https://img.b2bpic.net/free-photo/digital-mixer-recording-studio-with-computer-recording-sounds-music-concept-creativity-show-business_169016-2284.jpg",
+              title: "Mixing & Mastering",
+              subtitle: "Industry-Standard Balance",
+              alt: "Digital mixer in a recording studio",
+              href: "#pricing"
+            },
+            {
+              image: "https://img.b2bpic.net/free-photo/empty-soundproof-control-room-professional-recording-studio_482257-83540.jpg",
+              title: "Stems Turnaround",
+              subtitle: "3-Day Delivery Window",
+              alt: "Empty soundproof control room in professional recording studio",
+              href: "#contact"
+            },
+            {
+              image: "https://img.b2bpic.net/free-photo/pretty-woman-singing-recording-trendy-songs-studio_7502-7235.jpg",
+              title: "Vocal Booth",
+              subtitle: "District 59 Sessions",
+              alt: "Woman singing and recording songs in studio",
+              href: "#contact"
+            },
+            {
+              image: "https://img.b2bpic.net/free-photo/radio-host-gesturing-while-recording-podcast-radio-studio-african-man-rehearses-recording-studio_1157-47174.jpg",
+              title: "Artist Tracking",
+              subtitle: "Engineered by PRODBYSLATT",
+              alt: "Artist rehearsing in recording studio",
+              href: "#contact"
+            },
+            {
+              image: "https://img.b2bpic.net/free-photo/medium-shot-smiley-woman-playing-guitar_23-2149200003.jpg",
+              title: "Instrument Sessions",
+              subtitle: "Live Guitar & Vocals",
+              alt: "Woman playing guitar in session",
+              href: "#pricing"
+            },
+            {
+              image: "https://img.b2bpic.net/free-photo/music-engineer-twisting-pre-knobs-mixing-console-home-studio_482257-115472.jpg",
+              title: "Control Room",
+              subtitle: "Preamp & Console Chain",
+              alt: "Music engineer adjusting preamp knobs on mixing console",
+              href: "#contact"
+            }
+          ]}
         />
       </div>
 
