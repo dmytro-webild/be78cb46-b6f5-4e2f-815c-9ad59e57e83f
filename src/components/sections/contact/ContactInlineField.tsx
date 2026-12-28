@@ -24,7 +24,10 @@ import {
   STUDIO_CLOSE_HOUR,
   STUDIO_SERVICES,
   STUDIO_TIMEZONE,
+  buildBookingReviewUrl,
+  buildClientPendingEmail,
   calculateSessionPrice,
+  createBookingRef,
   formatDateLong,
   formatHour,
   formatMonthYear,
@@ -33,13 +36,16 @@ import {
   getDaysInMonth,
   getDurationOptions,
   getInitialBookingDate,
+  getLocalApprovedBookings,
   getMonthStartWeekday,
   getNyTimeZoneAbbr,
   getStartHourStatus,
   isDateSelectable,
   parseDateKey,
+  saveLocalBookingRecord,
   toDateKey,
   validateBooking,
+  type BookingRecord,
   type BookingValidationErrors,
 } from "@/utils/booking";
 
@@ -64,6 +70,7 @@ export type ContactInlineFieldProps = {
 };
 
 interface SubmittedSnapshot {
+  ref: string;
   name: string;
   email: string;
   service: string;
@@ -98,15 +105,23 @@ function BookingFormInner({
   onReset: () => void;
 }) {
   const uid = useId();
-  const initialDate = useMemo(() => getInitialBookingDate(), []);
+  const [nowMs] = useState(() => Date.now());
+  const initialDate = useMemo(() => getInitialBookingDate(nowMs), [nowMs]);
   const initialParts = parseDateKey(initialDate) ?? { year: 2027, month: 1, day: 1 };
+  const approvedBookings = useMemo(() => getLocalApprovedBookings(), []);
 
   const [viewYear, setViewYear] = useState(initialParts.year);
   const [viewMonth, setViewMonth] = useState(initialParts.month);
   const [dateKey, setDateKey] = useState(initialDate);
+  const [requestRef, setRequestRef] = useState(() => createBookingRef(initialDate));
   const [duration, setDuration] = useState<number>(STANDARD_MIN_HOURS);
   const [startHour, setStartHour] = useState<number | null>(() => {
-    const available = getAvailableStartHours(initialDate, STANDARD_MIN_HOURS);
+    const available = getAvailableStartHours(
+      initialDate,
+      STANDARD_MIN_HOURS,
+      nowMs,
+      approvedBookings,
+    );
     return available[0] ?? null;
   });
   const [guests, setGuests] = useState<number>(1);
@@ -152,13 +167,40 @@ function BookingFormInner({
         key: dk,
         day: d,
         dateKey: dk,
-        selectable: isDateSelectable(dk),
+        selectable: isDateSelectable(dk, nowMs, approvedBookings),
       });
     }
     return cells;
-  }, [daysInMonth, leadingBlanks, viewMonth, viewYear]);
+  }, [approvedBookings, daysInMonth, leadingBlanks, nowMs, viewMonth, viewYear]);
+
+  const draftRecord: BookingRecord | null =
+    startHour !== null
+      ? {
+          ref: requestRef,
+          status: "pending",
+          name: name.trim() || "Client",
+          email: email.trim(),
+          service: selectedService.label,
+          dateKey,
+          startHour,
+          duration,
+          guests,
+          total: totalPrice,
+          notes: notes.trim(),
+          createdAt: "",
+        }
+      : null;
 
   const form = useSiteForm((fields) => {
+    if (draftRecord) {
+      saveLocalBookingRecord({
+        ...draftRecord,
+        name: (fields.name ?? draftRecord.name).trim(),
+        email: (fields.email ?? draftRecord.email).trim(),
+        notes: (fields.notes ?? draftRecord.notes).trim(),
+        createdAt: new Date().toISOString(),
+      });
+    }
     onSubmit?.({ name: (fields.name ?? "").trim(), email: (fields.email ?? "").trim() });
   });
 
@@ -183,14 +225,15 @@ function BookingFormInner({
 
   const handleSelectDate = (nextDateKey: string) => {
     setDateKey(nextDateKey);
+    setRequestRef(createBookingRef(nextDateKey));
     setAdjustmentNote("");
     setErrors((prev) => ({ ...prev, dateKey: undefined, startHour: undefined }));
 
     if (
       startHour === null ||
-      !getStartHourStatus(nextDateKey, startHour, duration).available
+      !getStartHourStatus(nextDateKey, startHour, duration, nowMs, approvedBookings).available
     ) {
-      const available = getAvailableStartHours(nextDateKey, duration);
+      const available = getAvailableStartHours(nextDateKey, duration, nowMs, approvedBookings);
       if (available.length > 0) {
         setStartHour(available[0]);
         if (startHour !== null) {
@@ -209,8 +252,11 @@ function BookingFormInner({
     setAdjustmentNote("");
     setErrors((prev) => ({ ...prev, duration: undefined, startHour: undefined }));
 
-    if (startHour !== null && !getStartHourStatus(dateKey, startHour, nextDuration).available) {
-      const available = getAvailableStartHours(dateKey, nextDuration);
+    if (
+      startHour !== null &&
+      !getStartHourStatus(dateKey, startHour, nextDuration, nowMs, approvedBookings).available
+    ) {
+      const available = getAvailableStartHours(dateKey, nextDuration, nowMs, approvedBookings);
       if (available.length > 0) {
         // Choose the latest valid start time that doesn't exceed midnight
         const fallback =
@@ -235,16 +281,20 @@ function BookingFormInner({
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    const validation = validateBooking({
-      name,
-      email,
-      dateKey,
-      startHour,
-      duration,
-      guests,
-      service: selectedService.label,
-      notes,
-    });
+    const validation = validateBooking(
+      {
+        name,
+        email,
+        dateKey,
+        startHour,
+        duration,
+        guests,
+        service: selectedService.label,
+        notes,
+      },
+      Date.now(),
+      approvedBookings,
+    );
 
     if (Object.keys(validation).length > 0) {
       event.preventDefault();
@@ -254,6 +304,7 @@ function BookingFormInner({
 
     setErrors({});
     setSubmitted({
+      ref: requestRef,
       name: name.trim(),
       email: email.trim(),
       service: selectedService.label,
@@ -271,7 +322,15 @@ function BookingFormInner({
   const firstErrorMessage =
     errors.dateKey ?? errors.duration ?? errors.startHour ?? errors.guests ?? errors.name ?? errors.email ?? "";
 
+  const approveUrl = draftRecord ? buildBookingReviewUrl(draftRecord, "approve") : "";
+  const denyUrl = draftRecord ? buildBookingReviewUrl(draftRecord, "deny") : "";
+  const clientPendingEmail = draftRecord ? buildClientPendingEmail(draftRecord) : null;
+
+  const emailSubject = `[PENDING APPROVAL] Booking Request ${requestRef} — ${name.trim() || "New Client"} · ${dateLongLabel} (${timeRangeLabel})`;
+
   const bookingSummaryText = [
+    `Request ID: ${requestRef}`,
+    "Status: PENDING APPROVAL — Slot NOT filled yet",
     `Service: ${selectedService.label}`,
     `Date: ${dateLongLabel} (${dateKey})`,
     `Time: ${timeRangeLabel} ${tzAbbr} (${STUDIO_TIMEZONE})`,
@@ -279,6 +338,9 @@ function BookingFormInner({
     `Party size: ${guests} ${guests === 1 ? "person" : "people"} (max ${MAX_GUESTS})`,
     `Estimated total: $${totalPrice} (no online payment — collected separately)`,
     notes.trim() ? `Notes: ${notes.trim()}` : "",
+    "Automatic client email: Not connected yet — send pending confirmation draft manually",
+    approveUrl ? `Approve request: ${approveUrl}` : "",
+    denyUrl ? `Deny request: ${denyUrl}` : "",
   ]
     .filter(Boolean)
     .join(" | ");
@@ -287,15 +349,20 @@ function BookingFormInner({
     return (
       <div className="mx-auto flex w-full max-w-[46rem] flex-col gap-6 border border-accent bg-[color-mix(in_srgb,var(--foreground)_3%,transparent)] p-6 lg:p-8">
         <div className="flex items-start gap-4 border-b border-border pb-6">
-          <div className="flex size-10 shrink-0 items-center justify-center bg-accent text-accent-foreground">
-            <Check className="size-5" strokeWidth={1.8} />
+          <div className="flex size-10 shrink-0 items-center justify-center border border-accent bg-[color-mix(in_srgb,var(--accent)_18%,transparent)] text-accent">
+            <Clock className="size-5" strokeWidth={1.8} />
           </div>
           <div className="flex flex-col gap-2">
-            <p className="font-mono text-[length:var(--text-label)] uppercase tracking-[var(--label-tracking)] text-accent">
-              Request Submitted
-            </p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <p className="font-mono text-[length:var(--text-label)] uppercase tracking-[var(--label-tracking)] text-accent">
+                Pending Approval
+              </p>
+              <span className="border border-border px-2 py-0.5 font-mono text-[length:var(--text-label)] uppercase text-muted-foreground tabular-nums">
+                {submitted.ref}
+              </span>
+            </div>
             <h3 className="text-[length:var(--text-h3)] font-light">
-              We received your booking request
+              Your request is waiting for studio approval
             </h3>
             <p className="text-[length:var(--text-small)] leading-[1.5] text-muted-foreground">
               {successText}
@@ -304,6 +371,20 @@ function BookingFormInner({
         </div>
 
         <dl className="grid grid-cols-1 gap-4 text-[length:var(--text-small)] sm:grid-cols-2">
+          <div className="border-b border-border pb-3">
+            <dt className="font-mono text-[length:var(--text-label)] uppercase text-muted-foreground">
+              Status
+            </dt>
+            <dd className="mt-1 font-mono uppercase text-accent">
+              Pending — Slot Not Filled Yet
+            </dd>
+          </div>
+          <div className="border-b border-border pb-3">
+            <dt className="font-mono text-[length:var(--text-label)] uppercase text-muted-foreground">
+              Reference ID
+            </dt>
+            <dd className="mt-1 font-mono tabular-nums">{submitted.ref}</dd>
+          </div>
           <div className="border-b border-border pb-3">
             <dt className="font-mono text-[length:var(--text-label)] uppercase text-muted-foreground">
               Artist
@@ -357,9 +438,19 @@ function BookingFormInner({
           )}
         </dl>
 
+        <div className="flex items-start gap-2.5 border border-border bg-[color-mix(in_srgb,var(--background)_60%,transparent)] p-3.5 text-[length:var(--text-small)] leading-[1.45] text-muted-foreground">
+          <Info className="mt-0.5 size-4 shrink-0 text-accent" strokeWidth={1.6} />
+          <p>
+            Automatic confirmation emails to clients are not yet connected, so no automated email
+            was sent to <span className="break-all text-foreground">{submitted.email}</span>. Save
+            your reference ID (<span className="font-mono text-foreground">{submitted.ref}</span>);
+            the studio will review your request and follow up directly.
+          </p>
+        </div>
+
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[length:var(--text-small)] text-muted-foreground">
-            Payment is collected separately upon confirmation or arrival.
+            Payment is collected separately once your session is approved or upon arrival.
           </p>
           <button type="button" onClick={onReset} className="btn-secondary shrink-0">
             <RotateCcw className="size-4" strokeWidth={1.6} />
@@ -377,6 +468,9 @@ function BookingFormInner({
       className="grid grid-cols-1 gap-6 lg:grid-cols-[1.45fr_1fr] lg:items-start lg:gap-8"
     >
       {form.honeypot}
+      <input type="hidden" name="emailSubject" value={emailSubject} />
+      <input type="hidden" name="requestRef" value={requestRef} />
+      <input type="hidden" name="status" value="PENDING APPROVAL — Slot NOT filled yet" />
       <input type="hidden" name="service" value={selectedService.label} />
       <input type="hidden" name="date" value={dateKey} />
       <input
@@ -397,6 +491,23 @@ function BookingFormInner({
         type="hidden"
         name="paymentMethod"
         value="No online payment — collected separately by owner"
+      />
+      <input type="hidden" name="approveUrl" value={approveUrl} />
+      <input type="hidden" name="denyUrl" value={denyUrl} />
+      <input
+        type="hidden"
+        name="clientEmailDelivery"
+        value="Manual — automatic client pending-approval email is not connected yet"
+      />
+      <input
+        type="hidden"
+        name="clientPendingEmailDraftSubject"
+        value={clientPendingEmail?.subject ?? ""}
+      />
+      <input
+        type="hidden"
+        name="clientPendingEmailDraftBody"
+        value={clientPendingEmail?.body ?? ""}
       />
       <input type="hidden" name="bookingSummary" value={bookingSummaryText} />
 
@@ -558,7 +669,8 @@ function BookingFormInner({
             {DURATION_OPTIONS.map((hrs) => {
               const active = duration === hrs;
               const price = calculateSessionPrice(hrs);
-              const fitsSelectedDate = getAvailableStartHours(dateKey, hrs).length > 0;
+              const fitsSelectedDate =
+                getAvailableStartHours(dateKey, hrs, nowMs, approvedBookings).length > 0;
               return (
                 <button
                   key={`dur-${hrs}`}
@@ -621,7 +733,13 @@ function BookingFormInner({
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
             {START_HOURS.map((hour) => {
-              const status = getStartHourStatus(dateKey, hour, duration);
+              const status = getStartHourStatus(
+                dateKey,
+                hour,
+                duration,
+                nowMs,
+                approvedBookings,
+              );
               const active = startHour === hour && status.available;
               return (
                 <button
@@ -880,8 +998,10 @@ function BookingFormInner({
         <p className="flex items-start gap-2.5 border border-border bg-[color-mix(in_srgb,var(--background)_60%,transparent)] p-3.5 text-[length:var(--text-small)] leading-[1.45] text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0 text-accent" strokeWidth={1.6} />
           <span>
-            No online payment is charged here. Payment is collected separately upon booking
-            confirmation or arrival.
+            Requests start as pending approval — your slot is held only after studio approval.
+            Submitting notifies the studio to approve or deny your request; automatic client
+            confirmation emails are not yet connected, so the studio will follow up directly. No
+            online payment is charged here.
           </span>
         </p>
 
