@@ -20,6 +20,10 @@ export default function Layout() {
               href: "#services"
             },
             {
+              name: "Studio",
+              href: "#gallery"
+            },
+            {
               name: "Rates",
               href: "#pricing"
             },
@@ -57,6 +61,10 @@ export default function Layout() {
                 {
                   text: "Services",
                   href: "#services"
+                },
+                {
+                  text: "Studio Gallery",
+                  href: "#gallery"
                 },
                 {
                   text: "Pricing",
