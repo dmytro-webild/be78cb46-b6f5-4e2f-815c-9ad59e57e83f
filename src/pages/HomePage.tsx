@@ -1,0 +1,212 @@
+import HeroDrift from "@/components/sections/hero/HeroDrift";
+import StatementStarPassage from "@/components/sections/statement/StatementStarPassage";
+import ServicesTiltCards from "@/components/sections/features/ServicesTiltCards";
+import PricingGlassTiers from "@/components/sections/pricing/PricingGlassTiers";
+import TestimonialPaperCarousel from "@/components/sections/testimonial/TestimonialPaperCarousel";
+import FaqPaperAccordion from "@/components/sections/faq/FaqPaperAccordion";
+import ContactInlineField from "@/components/sections/contact/ContactInlineField";
+import ParticleDriftStage from "@/components/kit/ParticleDriftStage";
+import LoaderParticleCount from "@/components/loaders/LoaderParticleCount";
+
+export default function HomePage() {
+  return (
+    <>
+      <ParticleDriftStage
+        variant="wave"
+      />
+
+      <LoaderParticleCount
+        brand="District 59 Studios"
+        label="Initializing Studio Signal"
+        introDelay={1.4}
+      />
+
+      <div id="home" data-webild-section="HeroDrift" data-webild-section-id="HeroDrift-1" data-section="home">
+        <HeroDrift
+          title="PRODBYSLATT Studio Sessions"
+          description="Premium recording, mixing, and mastering in our professional studio. Stems turnaround in 3 days. Available Mon-Sat."
+          tags={[
+            "District 59 Studios",
+            "3-Day Turnaround",
+            "Vocal & Mixing"
+          ]}
+          primaryButton={{
+            text: "Book Now",
+            href: "#contact"
+          }}
+          introDelay={1.4}
+        />
+      </div>
+
+      <div id="stars" data-webild-section="StatementStarPassage" data-webild-section-id="StatementStarPassage-1" data-section="stars">
+        <StatementStarPassage
+          label="District 59"
+          title="Elevating your sound to professional quality levels in New York."
+        />
+      </div>
+
+      <div id="services" data-webild-section="ServicesTiltCards" data-webild-section-id="ServicesTiltCards-1" data-section="services">
+        <ServicesTiltCards
+          tag="Our Services"
+          title="Professional Audio Solutions"
+          items={[
+            {
+              title: "Professional Recording",
+              description: "High-fidelity vocal and instrument recording in an optimized environment.",
+              imageSrc: "https://img.b2bpic.net/free-photo/side-view-man-singing-studio_23-2150232083.jpg",
+              imageAlt: "Side view man singing in studio",
+              href: "#pricing"
+            },
+            {
+              title: "Mixing & Mastering",
+              description: "Polished audio balanced for modern music industry standards.",
+              imageSrc: "https://img.b2bpic.net/free-photo/digital-mixer-recording-studio-with-computer-recording-sounds-music-concept-creativity-show-business_169016-2284.jpg",
+              imageAlt: "Digital mixer in a recording Studio, with a computer for recording sounds and music. concept of creativity and show business.",
+              href: "#pricing"
+            },
+            {
+              title: "Stems Turnaround",
+              description: "Rapid turnaround for stems in 3 days or less.",
+              imageSrc: "https://img.b2bpic.net/free-photo/empty-soundproof-control-room-professional-recording-studio_482257-83540.jpg",
+              imageAlt: "Empty soundproof control room in professional recording studio",
+              href: "#contact"
+            }
+          ]}
+          linkText="Book Session"
+        />
+      </div>
+
+      <div id="pricing" data-webild-section="PricingGlassTiers" data-webild-section-id="PricingGlassTiers-1" data-section="pricing">
+        <PricingGlassTiers
+          tag="Pricing"
+          title="Studio Time Rates"
+          items={[
+            {
+              title: "1 Hour Session",
+              price: "$25",
+              period: "per session",
+              description: "Single hour recording or mixing session with engineer included.",
+              features: [
+                "Full studio access",
+                "Engineer included",
+                "High quality output"
+              ],
+              button: {
+                text: "Book Session",
+                href: "#contact"
+              }
+            },
+            {
+              title: "2 Hour Session",
+              price: "$40",
+              period: "per session",
+              description: "Standard two-hour recording block for maximum value.",
+              features: [
+                "Two-hour minimum rate",
+                "Engineer included",
+                "Professional mastering"
+              ],
+              button: {
+                text: "Book Session",
+                href: "#contact"
+              }
+            },
+            {
+              title: "Extended Block",
+              price: "$20/hr",
+              period: "3+ hours",
+              description: "Discounted hourly rate for sessions over two hours.",
+              features: [
+                "Extended studio time",
+                "Project priority",
+                "Custom stems export"
+              ],
+              button: {
+                text: "Book Session",
+                href: "#contact"
+              }
+            }
+          ]}
+        />
+      </div>
+
+      <div id="testimonial" data-webild-section="TestimonialPaperCarousel" data-webild-section-id="TestimonialPaperCarousel-1" data-section="testimonial">
+        <TestimonialPaperCarousel
+          tag="Client Feedback"
+          title="Voices of District 59"
+          items={[
+            {
+              quote: "The sound quality is unmatched, I love working here.",
+              name: "Jordan P.",
+              role: "Singer-Songwriter",
+              imageSrc: "https://img.b2bpic.net/free-photo/pretty-woman-singing-recording-trendy-songs-studio_7502-7235.jpg",
+              imageAlt: "Pretty woman singing and recording trendy songs in studio"
+            },
+            {
+              quote: "PRODBYSLATT really understands the vibe I need.",
+              name: "Marcus R.",
+              role: "Rapper",
+              imageSrc: "https://img.b2bpic.net/free-photo/radio-host-gesturing-while-recording-podcast-radio-studio-african-man-rehearses-recording-studio_1157-47174.jpg",
+              imageAlt: "Radio host gesturing while recording podcast in radio studio. African man rehearses in a recording studio."
+            },
+            {
+              quote: "Turnaround time for stems was faster than expected.",
+              name: "Elise T.",
+              role: "Artist",
+              imageSrc: "https://img.b2bpic.net/free-photo/medium-shot-smiley-woman-playing-guitar_23-2149200003.jpg",
+              imageAlt: "Medium shot smiley woman playing the guitar"
+            },
+            {
+              quote: "Professional environment, every time.",
+              name: "David W.",
+              role: "Producer",
+              imageSrc: "https://img.b2bpic.net/free-photo/music-engineer-twisting-pre-knobs-mixing-console-home-studio_482257-115472.jpg",
+              imageAlt: "Music engineer twisting pre amp knobs on mixing console in home studio"
+            }
+          ]}
+        />
+      </div>
+
+      <div id="faq" data-webild-section="FaqPaperAccordion" data-webild-section-id="FaqPaperAccordion-1" data-section="faq">
+        <FaqPaperAccordion
+          title="Frequently Asked Questions"
+          items={[
+            {
+              title: "What are your hours?",
+              description: "We are open Monday through Saturday, from 11 AM to 12 AM. We are closed on Sundays."
+            },
+            {
+              title: "What is the max capacity?",
+              description: "We accommodate a maximum of 2 people total in the studio (artist + one guest)."
+            },
+            {
+              title: "What is the minimum booking?",
+              description: "We require a minimum 2-hour booking for sessions. Exactly 1 hour costs $25; 2 hours costs $40."
+            },
+            {
+              title: "How can I pay?",
+              description: "We currently do not accept online payments; owners collect payment separately upon booking or arrival."
+            },
+            {
+              title: "What is the turnaround for stems?",
+              description: "Stems turnaround is 3 days following your recording session with PRODBYSLATT."
+            }
+          ]}
+        />
+      </div>
+
+      <div id="contact" data-webild-section="ContactInlineField" data-webild-section-id="ContactInlineField-1" data-section="contact">
+        <ContactInlineField
+          title="Book a Session"
+          namePlaceholder="Your Name"
+          emailPlaceholder="Your Email"
+          buttonText="Submit Request"
+          successText="Request received. We will contact you shortly regarding your studio session."
+          errorText="Please provide a valid email address so we can reply."
+          sendingText="Sending..."
+          sendErrorText="Submission failed. Please try again."
+        />
+      </div>
+    </>
+  );
+}
