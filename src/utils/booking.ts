@@ -3,6 +3,7 @@ import { STUDIO_LOGO_URL } from "@/components/BrandLogo";
 export const STUDIO_NAME = "District 59 Studios";
 export const STUDIO_ENGINEER = "PRODBYSLATT";
 export const STUDIO_DOMAIN = "district59studios.com";
+export const STUDIO_EMAIL = "District59studios@gmail.com";
 export const STUDIO_SITE_URL = `https://${STUDIO_DOMAIN}`;
 export const STUDIO_TIMEZONE = "America/New_York";
 export const STUDIO_OPEN_HOUR = 11; // 11:00 AM
@@ -732,8 +733,8 @@ function renderStudioEmailHtml({
               <p style="margin:0 0 4px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:13px;font-weight:500;color:#e0e0e0;">
                 ${escapeHtml(STUDIO_NAME)} · Engineered by ${escapeHtml(STUDIO_ENGINEER)}
               </p>
-              <p style="margin:0;font-family:'Courier New',Courier,monospace;font-size:11px;letter-spacing:0.06em;color:#989898;">
-                Mon–Sat · 11:00 AM–12:00 AM ET · <a href="${escapeHtml(STUDIO_SITE_URL)}" target="_blank" rel="noopener noreferrer" style="color:#c5a059;text-decoration:none;">${escapeHtml(STUDIO_DOMAIN)}</a>
+              <p style="margin:0;font-family:'Courier New',Courier,monospace;font-size:11px;letter-spacing:0.06em;color:#989898;word-break:break-word;">
+                Mon–Sat · 11:00 AM–12:00 AM ET · <a href="mailto:${escapeHtml(STUDIO_EMAIL)}" style="color:#c5a059;text-decoration:none;">${escapeHtml(STUDIO_EMAIL)}</a> · <a href="${escapeHtml(STUDIO_SITE_URL)}" target="_blank" rel="noopener noreferrer" style="color:#c5a059;text-decoration:none;">${escapeHtml(STUDIO_DOMAIN)}</a>
               </p>
             </td>
           </tr>
@@ -774,6 +775,7 @@ export function buildClientPendingEmail(record: BookingRecord): EmailTemplate {
     "Best regards,",
     STUDIO_NAME,
     `Engineered by ${STUDIO_ENGINEER}`,
+    STUDIO_EMAIL,
     STUDIO_SITE_URL,
   ].join("\n");
 
@@ -923,6 +925,7 @@ export function buildClientDecisionEmail(
     "Best regards,",
     STUDIO_NAME,
     `Engineered by ${STUDIO_ENGINEER}`,
+    STUDIO_EMAIL,
     STUDIO_SITE_URL,
   ].join("\n");
 

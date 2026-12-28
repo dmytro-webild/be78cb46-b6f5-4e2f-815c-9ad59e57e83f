@@ -22,6 +22,7 @@ import {
   SINGLE_HOUR_RATE,
   STANDARD_MIN_HOURS,
   STUDIO_CLOSE_HOUR,
+  STUDIO_EMAIL,
   STUDIO_SERVICES,
   STUDIO_SITE_URL,
   STUDIO_TIMEZONE,
@@ -344,6 +345,7 @@ function BookingFormInner({
     `Estimated total: $${totalPrice} (no online payment — collected separately)`,
     notes.trim() ? `Notes: ${notes.trim()}` : "",
     `Website: ${STUDIO_SITE_URL}`,
+    `Studio email: ${STUDIO_EMAIL}`,
     "Automatic client email: Not connected yet — send Request Received email manually",
     approveUrl ? `Approve request: ${approveUrl}` : "",
     denyUrl ? `Deny request: ${denyUrl}` : "",
@@ -447,7 +449,11 @@ function BookingFormInner({
         <div className="flex items-start gap-2.5 border border-border bg-[color-mix(in_srgb,var(--background)_60%,transparent)] p-3.5 text-[length:var(--text-small)] leading-[1.45] text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0 text-accent" strokeWidth={1.6} />
           <p>
-            Automatic confirmation emails to clients are not yet connected, so no automated email
+            Your booking request has been sent to{" "}
+            <a href={`mailto:${STUDIO_EMAIL}`} className="break-all text-foreground underline underline-offset-4 hover:text-accent">
+              {STUDIO_EMAIL}
+            </a>
+            . Automatic confirmation emails to clients are not yet connected, so no automated email
             was sent to <span className="break-all text-foreground">{submitted.email}</span>. Save
             your reference ID (<span className="font-mono text-foreground">{submitted.ref}</span>);
             the studio will review your request and follow up directly.
@@ -501,6 +507,7 @@ function BookingFormInner({
       <input type="hidden" name="approveUrl" value={approveUrl} />
       <input type="hidden" name="denyUrl" value={denyUrl} />
       <input type="hidden" name="website" value={STUDIO_SITE_URL} />
+      <input type="hidden" name="studioEmail" value={STUDIO_EMAIL} />
       <input
         type="hidden"
         name="ownerNotificationBody"
@@ -1011,9 +1018,12 @@ function BookingFormInner({
           <Info className="mt-0.5 size-4 shrink-0 text-accent" strokeWidth={1.6} />
           <span>
             Requests start as pending approval — your slot is held only after studio approval.
-            Submitting notifies the studio to approve or deny your request; automatic client
-            confirmation emails are not yet connected, so the studio will follow up directly. No
-            online payment is charged here.
+            Submitting sends your request to{" "}
+            <a href={`mailto:${STUDIO_EMAIL}`} className="break-all text-foreground underline underline-offset-4 hover:text-accent">
+              {STUDIO_EMAIL}
+            </a>{" "}
+            to approve or deny; automatic client confirmation emails are not yet connected, so the
+            studio will follow up directly. No online payment is charged here.
           </span>
         </p>
 
@@ -1105,6 +1115,7 @@ const ContactInlineField = ({
             <p>1–{MAX_DURATION_HOURS} Hrs Max</p>
             <p>Max {MAX_GUESTS} People</p>
             <p>America/New_York</p>
+            
           </BlurReveal>
         </div>
 
