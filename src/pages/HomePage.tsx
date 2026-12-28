@@ -114,10 +114,10 @@ export default function HomePage() {
             {
               title: "Extended Block",
               price: "$20/hr",
-              period: "3+ hours",
-              description: "Discounted hourly rate for sessions over two hours.",
+              period: "3–8 hours max",
+              description: "Discounted hourly rate for sessions from 3 up to 8 hours maximum.",
               features: [
-                "Extended studio time",
+                "Up to 8 hours maximum",
                 "Project priority",
                 "Custom stems export"
               ],
@@ -180,8 +180,8 @@ export default function HomePage() {
               description: "We accommodate a maximum of 2 people total in the studio (artist + one guest)."
             },
             {
-              title: "What is the minimum booking?",
-              description: "We require a minimum 2-hour booking for sessions. Exactly 1 hour costs $25; 2 hours costs $40."
+              title: "What are the minimum and maximum bookings?",
+              description: "We require a standard 2-hour minimum ($40), with a 1-hour single-session option ($25). Sessions can be booked up to 8 hours maximum ($20/hr for 2–8 hours)."
             },
             {
               title: "How can I pay?",
