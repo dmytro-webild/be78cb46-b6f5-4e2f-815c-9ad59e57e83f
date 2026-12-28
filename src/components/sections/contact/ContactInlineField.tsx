@@ -23,9 +23,11 @@ import {
   STANDARD_MIN_HOURS,
   STUDIO_CLOSE_HOUR,
   STUDIO_SERVICES,
+  STUDIO_SITE_URL,
   STUDIO_TIMEZONE,
   buildBookingReviewUrl,
   buildClientPendingEmail,
+  buildOwnerNotificationEmail,
   calculateSessionPrice,
   createBookingRef,
   formatDateLong,
@@ -325,8 +327,11 @@ function BookingFormInner({
   const approveUrl = draftRecord ? buildBookingReviewUrl(draftRecord, "approve") : "";
   const denyUrl = draftRecord ? buildBookingReviewUrl(draftRecord, "deny") : "";
   const clientPendingEmail = draftRecord ? buildClientPendingEmail(draftRecord) : null;
+  const ownerNotification = draftRecord ? buildOwnerNotificationEmail(draftRecord) : null;
 
-  const emailSubject = `[PENDING APPROVAL] Booking Request ${requestRef} — ${name.trim() || "New Client"} · ${dateLongLabel} (${timeRangeLabel})`;
+  const emailSubject =
+    ownerNotification?.subject ??
+    `[Action Required] Booking Request ${requestRef} — ${name.trim() || "New Client"} · ${dateLongLabel} (${timeRangeLabel})`;
 
   const bookingSummaryText = [
     `Request ID: ${requestRef}`,
@@ -338,7 +343,8 @@ function BookingFormInner({
     `Party size: ${guests} ${guests === 1 ? "person" : "people"} (max ${MAX_GUESTS})`,
     `Estimated total: $${totalPrice} (no online payment — collected separately)`,
     notes.trim() ? `Notes: ${notes.trim()}` : "",
-    "Automatic client email: Not connected yet — send pending confirmation draft manually",
+    `Website: ${STUDIO_SITE_URL}`,
+    "Automatic client email: Not connected yet — send Request Received email manually",
     approveUrl ? `Approve request: ${approveUrl}` : "",
     denyUrl ? `Deny request: ${denyUrl}` : "",
   ]
@@ -355,14 +361,14 @@ function BookingFormInner({
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2.5">
               <p className="font-mono text-[length:var(--text-label)] uppercase tracking-[var(--label-tracking)] text-accent">
-                Pending Approval
+                Request Received · Pending Approval
               </p>
               <span className="border border-border px-2 py-0.5 font-mono text-[length:var(--text-label)] uppercase text-muted-foreground tabular-nums">
                 {submitted.ref}
               </span>
             </div>
             <h3 className="text-[length:var(--text-h3)] font-light">
-              Your request is waiting for studio approval
+              Thank you for booking with District 59 Studios
             </h3>
             <p className="text-[length:var(--text-small)] leading-[1.5] text-muted-foreground">
               {successText}
@@ -494,10 +500,16 @@ function BookingFormInner({
       />
       <input type="hidden" name="approveUrl" value={approveUrl} />
       <input type="hidden" name="denyUrl" value={denyUrl} />
+      <input type="hidden" name="website" value={STUDIO_SITE_URL} />
+      <input
+        type="hidden"
+        name="ownerNotificationBody"
+        value={ownerNotification?.body ?? ""}
+      />
       <input
         type="hidden"
         name="clientEmailDelivery"
-        value="Manual — automatic client pending-approval email is not connected yet"
+        value="Manual — automatic client Request Received email is not connected yet"
       />
       <input
         type="hidden"
