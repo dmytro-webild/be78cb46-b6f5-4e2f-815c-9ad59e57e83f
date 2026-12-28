@@ -750,16 +750,16 @@ export function buildClientPendingEmail(record: BookingRecord): EmailTemplate {
   const partyLabel = `${record.guests} ${record.guests === 1 ? "person" : "people"}`;
   const durationLabel = `${record.duration} hour${record.duration === 1 ? "" : "s"}`;
 
-  const subject = `Request Received — Thank You for Booking with ${STUDIO_NAME} (${record.ref})`;
+  const subject = `Booking Request Received — ${STUDIO_NAME} (${record.ref})`;
   const body = [
     `Hello ${record.name},`,
     "",
-    `Thank you for booking with ${STUDIO_NAME}. We have received your session request and it is currently pending approval.`,
-    "Please note that your requested time slot is not finalized until you receive a confirmation email from our studio.",
+    `Thank you for booking with ${STUDIO_NAME}, your request is currently under review and you will receive a notification once it has been approved or declined.`,
+    "Please note that your requested time slot is not finalized until your request has been approved.",
     "",
     "SESSION REQUEST SUMMARY",
     `Reference ID: ${record.ref}`,
-    "Status: Request Received — Pending Approval",
+    "Status: Under Review — Pending Approval",
     `Service: ${record.service}`,
     `Date: ${dateLabel}`,
     `Time: ${timeRange} ${tzAbbr}`,
@@ -769,9 +769,7 @@ export function buildClientPendingEmail(record: BookingRecord): EmailTemplate {
     ...(record.notes ? [`Session Notes: ${record.notes}`] : []),
     "",
     "WHAT HAPPENS NEXT",
-    "Our team will review your request and send a follow-up email letting you know whether your session is Confirmed or Declined. Stems turnaround is 3 days following your session.",
-    "",
-    `Thank you for choosing ${STUDIO_NAME}.`,
+    "Our studio team will review your requested time slot and send a notification once it has been approved or declined. Stems turnaround is 3 days following your session.",
     "",
     "Best regards,",
     STUDIO_NAME,
@@ -781,7 +779,7 @@ export function buildClientPendingEmail(record: BookingRecord): EmailTemplate {
 
   const rows: EmailDetailRow[] = [
     { label: "Reference ID", value: record.ref },
-    { label: "Status", value: "Pending Approval", accent: true },
+    { label: "Status", value: "Under Review", accent: true },
     { label: "Service", value: record.service },
     { label: "Date", value: dateLabel },
     { label: "Time", value: `${timeRange} ${tzAbbr}` },
@@ -791,21 +789,21 @@ export function buildClientPendingEmail(record: BookingRecord): EmailTemplate {
   ];
 
   const html = renderStudioEmailHtml({
-    eyebrow: "Booking Confirmation · Receipt",
-    statusLabel: "Request Received — Pending Approval",
+    eyebrow: "Booking Confirmation · Request Received",
+    statusLabel: "Under Review — Pending Approval",
     statusTone: "gold",
-    headline: "Thank you for booking with District 59 Studios",
+    headline: "Your booking request is under review",
     greeting: `Hello ${record.name},`,
-    intro: `Thank you for booking with ${STUDIO_NAME}. We have received your session request and our studio team is reviewing it now. Your time slot is not finalized until you receive a confirmation email.`,
+    intro: `Thank you for booking with ${STUDIO_NAME}, your request is currently under review and you will receive a notification once it has been approved or declined.`,
     rows,
     noteHeading: record.notes ? "Your Session Notes" : undefined,
     noteText: record.notes || undefined,
     closing:
-      "We will follow up shortly to confirm or decline your requested time slot. Stems turnaround is 3 days following your session. Payment is collected separately upon approval or arrival.",
+      "Please note that your requested time slot is not finalized until your request has been approved. Payment is collected separately upon approval or arrival, and stems turnaround is 3 days following your session.",
     buttons: [
       { label: "Visit district59studios.com", href: STUDIO_SITE_URL, variant: "secondary" },
     ],
-    preheader: `Thank you for booking with ${STUDIO_NAME}. Request ${record.ref} is pending approval.`,
+    preheader: `Thank you for booking with ${STUDIO_NAME}, your request is currently under review and you will receive a notification once it has been approved or declined.`,
   });
 
   return { subject, body, html };
