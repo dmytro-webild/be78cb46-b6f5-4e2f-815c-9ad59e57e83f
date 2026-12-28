@@ -20,6 +20,7 @@ import ParticleDriftStage from "@/components/kit/ParticleDriftStage";
 import { useSiteForm } from "@/components/kit/submitForm";
 import {
   STUDIO_DOMAIN,
+  STUDIO_EMAIL,
   STUDIO_SITE_URL,
   STUDIO_TIMEZONE,
   buildBookingReviewUrl,
@@ -265,6 +266,7 @@ function ReviewDetailPanel({
         <input type="hidden" name="emailSubject" value={emailSubject} />
         <input type="hidden" name="requestRef" value={record.ref} />
         <input type="hidden" name="website" value={STUDIO_SITE_URL} />
+        <input type="hidden" name="studioEmail" value={STUDIO_EMAIL} />
         <input
           type="hidden"
           name="decision"
@@ -517,14 +519,20 @@ function ReviewDetailPanel({
           </p>
 
           <div className="grid grid-cols-1 gap-2 border-y border-border py-3 text-[length:var(--text-small)]">
+            {isClientEmail && (
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
+                <span className="shrink-0 font-mono text-[length:var(--text-label)] uppercase text-muted-foreground">
+                  From
+                </span>
+                <span className="break-all">{STUDIO_EMAIL}</span>
+              </div>
+            )}
             <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
               <span className="shrink-0 font-mono text-[length:var(--text-label)] uppercase text-muted-foreground">
                 To
               </span>
               <span className="break-all">
-                {isClientEmail
-                  ? record.email
-                  : "Studio owner (your configured form email)"}
+                {isClientEmail ? record.email : STUDIO_EMAIL}
               </span>
             </div>
             <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
