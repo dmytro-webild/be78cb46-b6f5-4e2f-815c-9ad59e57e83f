@@ -2,6 +2,7 @@ import { Outlet } from "react-router-dom";
 import NavbarDrift from "@/components/navbars/NavbarDrift";
 import FooterDrift from "@/components/sections/footer/FooterDrift";
 import { STUDIO_LOGO_URL } from "@/components/BrandLogo";
+import { STUDIO_CALENDLY_URL } from "@/utils/booking";
 
 export default function Layout() {
   return (
@@ -107,6 +108,10 @@ export default function Layout() {
                 {
                   text: "Book Session",
                   href: "#contact"
+                },
+                {
+                  text: "Schedule on Calendly",
+                  href: STUDIO_CALENDLY_URL
                 }
               ]
             }

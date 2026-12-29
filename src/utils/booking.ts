@@ -4,8 +4,22 @@ export const STUDIO_NAME = "District 59 Studios";
 export const STUDIO_ENGINEER = "PRODBYSLATT";
 export const STUDIO_DOMAIN = "district59studios.com";
 export const STUDIO_EMAIL = "District59studios@gmail.com";
+export const STUDIO_CALENDLY_URL = "https://calendly.com/district59studios";
 export const STUDIO_SITE_URL = `https://${STUDIO_DOMAIN}`;
 export const STUDIO_TIMEZONE = "America/New_York";
+
+export function buildCalendlyEmbedUrl(hostname?: string): string {
+  const embedDomain = (hostname || "").trim() || STUDIO_DOMAIN;
+  const params = new URLSearchParams({
+    embed_domain: embedDomain,
+    embed_type: "Inline",
+    hide_gdpr_banner: "1",
+    background_color: "0a0a0a",
+    text_color: "e0e0e0",
+    primary_color: "c5a059",
+  });
+  return `${STUDIO_CALENDLY_URL}?${params.toString()}`;
+}
 export const STUDIO_OPEN_HOUR = 11; // 11:00 AM
 export const STUDIO_CLOSE_HOUR = 24; // 12:00 AM midnight
 export const MIN_DURATION_HOURS = 1;
@@ -734,7 +748,7 @@ function renderStudioEmailHtml({
                 ${escapeHtml(STUDIO_NAME)} · Engineered by ${escapeHtml(STUDIO_ENGINEER)}
               </p>
               <p style="margin:0;font-family:'Courier New',Courier,monospace;font-size:11px;letter-spacing:0.06em;color:#989898;word-break:break-word;">
-                Mon–Sat · 11:00 AM–12:00 AM ET · <a href="mailto:${escapeHtml(STUDIO_EMAIL)}" style="color:#c5a059;text-decoration:none;">${escapeHtml(STUDIO_EMAIL)}</a> · <a href="${escapeHtml(STUDIO_SITE_URL)}" target="_blank" rel="noopener noreferrer" style="color:#c5a059;text-decoration:none;">${escapeHtml(STUDIO_DOMAIN)}</a>
+                Mon–Sat · 11:00 AM–12:00 AM ET · <a href="mailto:${escapeHtml(STUDIO_EMAIL)}" style="color:#c5a059;text-decoration:none;">${escapeHtml(STUDIO_EMAIL)}</a> · <a href="${escapeHtml(STUDIO_SITE_URL)}" target="_blank" rel="noopener noreferrer" style="color:#c5a059;text-decoration:none;">${escapeHtml(STUDIO_DOMAIN)}</a> · <a href="${escapeHtml(STUDIO_CALENDLY_URL)}" target="_blank" rel="noopener noreferrer" style="color:#c5a059;text-decoration:none;">Calendly</a>
               </p>
             </td>
           </tr>

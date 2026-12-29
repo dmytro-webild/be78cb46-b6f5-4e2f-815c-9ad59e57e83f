@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  ExternalLink,
   Info,
   RotateCcw,
   Users,
@@ -21,12 +22,14 @@ import {
   MAX_GUESTS,
   SINGLE_HOUR_RATE,
   STANDARD_MIN_HOURS,
+  STUDIO_CALENDLY_URL,
   STUDIO_CLOSE_HOUR,
   STUDIO_EMAIL,
   STUDIO_SERVICES,
   STUDIO_SITE_URL,
   STUDIO_TIMEZONE,
   buildBookingReviewUrl,
+  buildCalendlyEmbedUrl,
   buildClientPendingEmail,
   buildOwnerNotificationEmail,
   calculateSessionPrice,
@@ -1069,6 +1072,8 @@ function BookingFormInner({
   );
 }
 
+type BookingMode = "calendly" | "request";
+
 const ContactInlineField = ({
   title = "Book a Session",
   namePlaceholder = "Your Name",
@@ -1083,6 +1088,15 @@ const ContactInlineField = ({
   className,
 }: ContactInlineFieldProps) => {
   const [formKey, setFormKey] = useState(0);
+  const [mode, setMode] = useState<BookingMode>("calendly");
+  const tabId = useId();
+  const calendlyEmbedUrl = useMemo(
+    () =>
+      buildCalendlyEmbedUrl(
+        typeof window !== "undefined" ? window.location.hostname : undefined,
+      ),
+    [],
+  );
 
   return (
     <section
@@ -1115,22 +1129,130 @@ const ContactInlineField = ({
             <p>1–{MAX_DURATION_HOURS} Hrs Max</p>
             <p>Max {MAX_GUESTS} People</p>
             <p>America/New_York</p>
-            
           </BlurReveal>
         </div>
 
-        <BookingFormInner
-          key={formKey}
-          namePlaceholder={namePlaceholder}
-          emailPlaceholder={emailPlaceholder}
-          buttonText={buttonText}
-          successText={successText}
-          errorText={errorText}
-          sendingText={sendingText}
-          sendErrorText={sendErrorText}
-          onSubmit={onSubmit}
-          onReset={() => setFormKey((k) => k + 1)}
-        />
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            role="tablist"
+            aria-label="Booking options"
+            className="grid w-full grid-cols-1 gap-2 sm:inline-grid sm:w-auto sm:grid-cols-2"
+          >
+            <button
+              type="button"
+              id={`${tabId}-tab-calendly`}
+              role="tab"
+              aria-selected={mode === "calendly"}
+              aria-controls={`${tabId}-panel-calendly`}
+              onClick={() => setMode("calendly")}
+              className={cn(
+                "inline-flex min-h-[2.875rem] cursor-pointer items-center justify-center gap-2 border px-4 font-mono text-[length:var(--text-label)] uppercase tracking-[var(--label-tracking)] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                mode === "calendly"
+                  ? "border-accent bg-accent text-accent-foreground"
+                  : "border-border bg-[color-mix(in_srgb,var(--foreground)_3%,transparent)] text-muted-foreground hover:border-foreground hover:text-foreground",
+              )}
+            >
+              <Calendar className="size-3.5" strokeWidth={1.7} />
+              <span>Book on Calendly</span>
+            </button>
+            <button
+              type="button"
+              id={`${tabId}-tab-request`}
+              role="tab"
+              aria-selected={mode === "request"}
+              aria-controls={`${tabId}-panel-request`}
+              onClick={() => setMode("request")}
+              className={cn(
+                "inline-flex min-h-[2.875rem] cursor-pointer items-center justify-center gap-2 border px-4 font-mono text-[length:var(--text-label)] uppercase tracking-[var(--label-tracking)] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                mode === "request"
+                  ? "border-accent bg-accent text-accent-foreground"
+                  : "border-border bg-[color-mix(in_srgb,var(--foreground)_3%,transparent)] text-muted-foreground hover:border-foreground hover:text-foreground",
+              )}
+            >
+              <Clock className="size-3.5" strokeWidth={1.7} />
+              <span>Session Request Form</span>
+            </button>
+          </div>
+
+          <a
+            href={STUDIO_CALENDLY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-link self-start font-mono text-[length:var(--text-label)] uppercase tracking-[var(--label-tracking)] text-accent sm:self-auto"
+          >
+            <span>Open Calendly</span>
+            <ExternalLink className="size-3.5" strokeWidth={1.7} />
+          </a>
+        </div>
+
+        {mode === "calendly" ? (
+          <div
+            id={`${tabId}-panel-calendly`}
+            role="tabpanel"
+            aria-labelledby={`${tabId}-tab-calendly`}
+            className="flex flex-col gap-5"
+          >
+            <div className="flex flex-col gap-4 border border-border bg-[color-mix(in_srgb,var(--foreground)_3%,transparent)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+              <div className="flex items-start gap-3">
+                <Info className="mt-0.5 size-4 shrink-0 text-accent" strokeWidth={1.6} />
+                <div className="flex flex-col gap-1 text-[length:var(--text-small)] leading-[1.45] text-muted-foreground">
+                  <p className="text-foreground">
+                    Schedule directly on Calendly for automated confirmation emails.
+                  </p>
+                  <p>
+                    Need a full 1–{MAX_DURATION_HOURS} hour studio block with custom rate estimate?
+                    Switch to the{" "}
+                    <button
+                      type="button"
+                      onClick={() => setMode("request")}
+                      className="cursor-pointer text-accent underline underline-offset-4 hover:text-foreground"
+                    >
+                      Session Request Form
+                    </button>
+                    .
+                  </p>
+                </div>
+              </div>
+              <a
+                href={STUDIO_CALENDLY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary shrink-0 justify-center"
+              >
+                <span>Calendly Page</span>
+                <ExternalLink className="size-4" strokeWidth={1.6} />
+              </a>
+            </div>
+
+            <div className="overflow-hidden border border-border bg-background">
+              <iframe
+                title="District 59 Studios Calendly Scheduler"
+                src={calendlyEmbedUrl}
+                loading="lazy"
+                className="h-[46rem] w-full border-0 bg-background md:h-[42rem]"
+              />
+            </div>
+          </div>
+        ) : (
+          <div
+            id={`${tabId}-panel-request`}
+            role="tabpanel"
+            aria-labelledby={`${tabId}-tab-request`}
+          >
+            <BookingFormInner
+              key={formKey}
+              namePlaceholder={namePlaceholder}
+              emailPlaceholder={emailPlaceholder}
+              buttonText={buttonText}
+              successText={successText}
+              errorText={errorText}
+              sendingText={sendingText}
+              sendErrorText={sendErrorText}
+              onSubmit={onSubmit}
+              onReset={() => setFormKey((k) => k + 1)}
+            />
+          </div>
+        )}
       </div>
     </section>
   );
