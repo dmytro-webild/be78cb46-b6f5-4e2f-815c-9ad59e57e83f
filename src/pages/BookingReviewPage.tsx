@@ -660,23 +660,31 @@ export default function BookingReviewPage() {
                     Booking Requests
                   </h1>
                   <p className="max-w-[38rem] text-[length:var(--text-small)] leading-[1.5] text-muted-foreground">
-                    Open the Approve or Deny link inside any booking email to
-                    review a request and prepare the confirmation follow-up.
-                    Requests and approval statuses saved here are stored only in
-                    this browser and will not block time slots for other
-                    visitors or devices until a shared booking database is
-                    connected.
+                    New studio bookings and automatic confirmation emails are now handled directly
+                    through Calendly. Prior emailed request links can still be opened here to
+                    review or follow up.
                   </p>
                 </div>
 
                 {localRecords.length === 0 ? (
                   <div className="flex flex-col items-start gap-4 py-6">
                     <p className="text-[length:var(--text-body)] text-muted-foreground">
-                      No booking requests have been saved in this browser yet.
+                      No previous booking requests are saved in this browser.
                     </p>
-                    <Link to="/#contact" className="btn-primary">
-                      Go to Booking Form
-                    </Link>
+                    <div className="flex flex-wrap gap-3">
+                      <a
+                        href={STUDIO_CALENDLY_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-primary"
+                      >
+                        <span>Open on Calendly</span>
+                        <ExternalLink className="size-4" strokeWidth={1.6} />
+                      </a>
+                      <Link to="/#contact" className="btn-secondary">
+                        Back to Booking Section
+                      </Link>
+                    </div>
                   </div>
                 ) : (
                   <ul className="grid grid-cols-1 gap-3">
