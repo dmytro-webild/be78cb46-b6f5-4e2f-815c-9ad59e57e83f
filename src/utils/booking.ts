@@ -4,7 +4,7 @@ export const STUDIO_NAME = "District 59 Studios";
 export const STUDIO_ENGINEER = "PRODBYSLATT";
 export const STUDIO_DOMAIN = "district59studios.com";
 export const STUDIO_EMAIL = "District59studios@gmail.com";
-export const STUDIO_CALENDLY_URL = "https://calendly.com/district59studios";
+export const STUDIO_CALENDLY_URL = "https://calendly.com/district59studios/1-8-hour-studio-session";
 export const STUDIO_SITE_URL = `https://${STUDIO_DOMAIN}`;
 export const STUDIO_TIMEZONE = "America/New_York";
 
