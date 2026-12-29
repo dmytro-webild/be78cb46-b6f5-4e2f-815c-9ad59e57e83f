@@ -7,6 +7,7 @@ import {
   Clock,
   Code,
   Copy,
+  ExternalLink,
   Eye,
   FileText,
   Mail,
@@ -19,6 +20,7 @@ import BlurReveal from "@/components/kit/BlurReveal";
 import ParticleDriftStage from "@/components/kit/ParticleDriftStage";
 import { useSiteForm } from "@/components/kit/submitForm";
 import {
+  STUDIO_CALENDLY_URL,
   STUDIO_DOMAIN,
   STUDIO_EMAIL,
   STUDIO_SITE_URL,
@@ -513,9 +515,24 @@ function ReviewDetailPanel({
           </div>
 
           <p className="text-[length:var(--text-small)] leading-[1.45] text-muted-foreground">
-            {isClientEmail
-              ? "Automatic client emails are not connected yet. Send this template directly with Email Client or copy the Text / HTML for your email service."
-              : "Preview of the notification sent to you on new bookings, including Approve and Deny action links to this review page."}
+            {isClientEmail ? (
+              <>
+                Bookings made through{" "}
+                <a
+                  href={STUDIO_CALENDLY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-accent underline underline-offset-4 hover:text-foreground"
+                >
+                  <span>Calendly</span>
+                  <ExternalLink className="size-3" strokeWidth={1.7} />
+                </a>{" "}
+                send confirmation emails automatically. For requests submitted through the
+                website form, send this template directly with Email Client or copy the Text / HTML.
+              </>
+            ) : (
+              "Preview of the notification sent to you on new bookings, including Approve and Deny action links to this review page."
+            )}
           </p>
 
           <div className="grid grid-cols-1 gap-2 border-y border-border py-3 text-[length:var(--text-small)]">
