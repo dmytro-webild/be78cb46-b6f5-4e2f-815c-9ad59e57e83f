@@ -256,13 +256,8 @@ export default function HomePage() {
       <div id="contact" data-webild-section="ContactInlineField" data-webild-section-id="ContactInlineField-1" data-section="contact">
         <ContactInlineField
           title="Book a Session"
-          namePlaceholder="Your Name"
-          emailPlaceholder="Your Email"
-          buttonText="Submit Request"
-          successText="Thank you for booking with District 59 Studios. Your request has been received and is pending approval — your time slot is not finalized until confirmed."
-          errorText="Please provide a valid email address so we can reply."
-          sendingText="Sending..."
-          sendErrorText="Submission failed. Please try again."
+          description="Select a date and time below to schedule directly through Calendly. Confirmation emails are sent automatically to your inbox."
+          buttonText="Open on Calendly"
         />
       </div>
     </>
